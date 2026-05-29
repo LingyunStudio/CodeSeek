@@ -1,69 +1,77 @@
-bin/
-.cache/
-coverage.out
-*.test
-__pycache__/
-.env
-.DS_Store
+# Build artifacts
+/codeseek
+/codeseek-gui
+codeseek.exe
+codeseek-gui.exe
+*.dmg
+build/
 
-# Agent / AI assistant local files
-.planning/
-helloagents/
-AGENTS.md
-CLAUDE.md
-.codex/
-.claude/
-.agents/
-.cursor/
-.continue/
-.gemini/
-.idea/
-.aider*
-.roo/
-.mcp.json
-FakeHome/
+# Dependencies
+node_modules/
 
-# dotenv files
-.env.test
-
-# local runtime config with provider secrets
+# Config (contains secrets)
 config.yml
 config.yaml
+.env
+.env.test
+.dev.vars
+
+# Data
 /data/
 /trace/
 logs/
-docker-compose.yml
 
-# GUI build output
-*.exe
+# IDE / editor
+.idea/
+.vscode/
+.DS_Store
 
-# config schema dumps
-*.schema.json
-
-# npm
-node_modules/
-build/
-.wrangler/
-
-# Wrangler dev vars
-.dev.vars
-
-# Wails bindings (generated)
-cmd/codeseek-gui/frontend/bindings/
-
-# Windows resource files (generated)
+# Go
+*.test
 *.syso
 *.rc
-cmd/codeseek-gui/codeseek.ico
+coverage.out
 
-# Generated icons (keep only source)
+# Wails (generated)
+cmd/codeseek-gui/frontend/bindings/
+cmd/codeseek-gui/codeseek.ico
+cmd/codeseek-gui/config.example.yml
+
+# Generated icons
 assets/icon-c-*.png
 assets/icon-app.png
 assets/icon-source-framed.png
 assets/icon-tray*.png
+cmd/codeseek-gui/frontend/src/icon-tray.png
+cmd/codeseek-gui/frontend/src/icon-app.png
 
-# Installer output
+# Installer
 dist/
 
-# old moon-bridge binary name
-/moonbridge
+# Config schema dumps
+*.schema.json
+
+# Personal AI assistant files
+.claude/
+.codex/
+.agents/
+.cursor/
+.continue/
+.gemini/
+.aider*
+.roo/
+.mcp.json
+.planning/
+AGENTS.md
+CLAUDE.md
+FakeHome/
+
+
+# Cloudflare
+.wrangler/
+docker-compose.yml
+
+# npm
+bin/
+.cache/
+__pycache__/

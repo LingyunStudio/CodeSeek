@@ -9,7 +9,7 @@ import (
 	"os"
 )
 
-const outDir = "E:/CodeSeek/assets"
+const outDir = "."
 
 func main() {
 	green := color.RGBA{126, 224, 184, 255}

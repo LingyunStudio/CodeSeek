@@ -1,10 +1,19 @@
-.PHONY: test cover cover-html cover-check build
+.PHONY: all cli gui dmg clean test cover cover-html cover-check
+.DEFAULT_GOAL := all
 
-COVERAGE_THRESHOLD := 95
-COVER_PROFILE := /tmp/codeseek-coverage.out
+all: cli
 
-build:
-	CGO_ENABLED=0 go build ./...
+cli:
+	CGO_ENABLED=0 go build -ldflags="-s -w" -o codeseek ./cmd/codeseek/
+
+gui:
+	CGO_ENABLED=0 go build -ldflags="-s -w" -o codeseek-gui ./cmd/codeseek-gui/
+
+dmg:
+	bash mac.sh dmg
+
+clean:
+	bash mac.sh clean
 
 test:
 	CGO_ENABLED=0 go test ./...
@@ -12,8 +21,13 @@ test:
 cover:
 	CGO_ENABLED=0 go test -cover ./...
 
+cover-html:
+	CGO_ENABLED=0 go test -coverprofile=/tmp/codeseek-cover.out ./...
+	go tool cover -html=/tmp/codeseek-cover.out
+
+COVERAGE_THRESHOLD := 95
+
 cover-check:
-	@echo "Checking per-package coverage (threshold: $(COVERAGE_THRESHOLD)%)..."
 	@fail=0; \
 	for pkg in $$(CGO_ENABLED=0 go test -cover ./... 2>&1 | grep 'coverage:' | grep -v '0.0%' | grep -v 'no statements'); do \
 		echo "$$pkg"; \
