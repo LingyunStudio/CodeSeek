@@ -479,7 +479,9 @@ func (a *App) EnableCodexProxy() error {
 		// Also replace or inject model line.
 		hasModel := false
 		for i, l := range lines {
-			if strings.HasPrefix(strings.TrimSpace(l), "model") && strings.Contains(l, "=") {
+			// Exact key match: only "model =", not "model_catalog_json =" etc.
+			parts := strings.SplitN(strings.TrimSpace(l), "=", 2)
+			if len(parts) == 2 && strings.TrimSpace(parts[0]) == "model" {
 				lines[i] = modelLine
 				hasModel = true
 				break
@@ -495,6 +497,19 @@ func (a *App) EnableCodexProxy() error {
 		}
 		content = strings.Join(lines, "\n")
 	} else {
+		// Remove any existing model = line to avoid duplicates.
+		{
+			lines := strings.Split(content, "\n")
+			var filtered []string
+			for _, l := range lines {
+				parts := strings.SplitN(strings.TrimSpace(l), "=", 2)
+				if len(parts) == 2 && strings.TrimSpace(parts[0]) == "model" {
+					continue
+				}
+				filtered = append(filtered, l)
+			}
+			content = strings.Join(filtered, "\n")
+		}
 		if idx := strings.Index(content, "[openai]"); idx >= 0 {
 			end := strings.Index(content[idx:], "\n[")
 			if end < 0 { end = len(content[idx:]) }

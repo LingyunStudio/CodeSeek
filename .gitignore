@@ -35,8 +35,6 @@ coverage.out
 # Wails (generated)
 cmd/codeseek-gui/frontend/bindings/
 cmd/codeseek-gui/codeseek.ico
-cmd/codeseek-gui/config.example.yml
-
 # Generated icons
 assets/icon-c-*.png
 assets/icon-app.png
