@@ -88,8 +88,7 @@ function dash(){
     <div class="card"><h3>路由</h3><div class="val">${r.length}</div></div>
   </div>
   <div style="margin-top:20px;display:flex;gap:8px;">
-    ${!running?`<button class="btn a" onclick="toggleServer()">启动服务</button>`:''}
-    <button class="btn" onclick="backupCodex()">备份 Codex 配置</button>
+	    <button class="btn a" onclick="toggleServer()">${running?"停止服务":"启动服务"}</button>
     <button class="btn" onclick="restoreCodex()">恢复 Codex 配置</button>
   </div>`;
 }
@@ -204,10 +203,6 @@ window.saveSettings=async function(){
 };
 
 // ── Codex backup/restore ──
-window.backupCodex=async function(){
-  try{ await App.BackupCodexConfig(); toast('Codex 配置已备份'); }
-  catch(e){ toast('备份失败: '+e.message,'err'); }
-};
 window.restoreCodex=async function(){
   if(!confirm('确定恢复 Codex 原始配置？')) return;
   try{ await App.RestoreCodexConfig(); toast('Codex 配置已恢复'); }
@@ -220,6 +215,7 @@ window.toggleServer=async function(){
     if(running){ await App.StopServer(); running=false; }
     else{ await App.StartServer(); running=true; }
     await updateSidebar();
+    dash(); // refresh dashboard button
     toast(running?'服务已启动':'服务已停止');
   }catch(e){ toast(e.message,'err'); }
 };

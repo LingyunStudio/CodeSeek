@@ -11,29 +11,20 @@ __pycache__/
 helloagents/
 AGENTS.md
 CLAUDE.md
-.codex
 .codex/
-.claude
 .claude/
-.agents
 .agents/
-.cursor
 .cursor/
-.continue
 .continue/
-.gemini
 .gemini/
 .idea/
 .aider*
-.roo
 .roo/
 .mcp.json
 FakeHome/
-FakeHome
 
 # dotenv files
 .env.test
-.moonbridge.env
 
 # local runtime config with provider secrets
 config.yml
@@ -41,7 +32,6 @@ config.yaml
 /data/
 /trace/
 logs/
-.env
 docker-compose.yml
 
 # GUI build output
@@ -54,15 +44,26 @@ docker-compose.yml
 node_modules/
 build/
 .wrangler/
-# WebUI build artifacts (source in webui/)
 
 # Wrangler dev vars
 .dev.vars
-/moonbridge
-logs/
+
+# Wails bindings (generated)
+cmd/codeseek-gui/frontend/bindings/
+
+# Windows resource files (generated)
 *.syso
+*.rc
+cmd/codeseek-gui/codeseek.ico
+
+# Generated icons (keep only source)
 assets/icon-c-*.png
 assets/icon-app.png
 assets/icon-source-framed.png
-cmd/codeseek-gui/codeseek.ico
+assets/icon-tray*.png
+
+# Installer output
 dist/
+
+# old moon-bridge binary name
+/moonbridge

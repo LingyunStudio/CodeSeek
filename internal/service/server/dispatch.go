@@ -92,7 +92,7 @@ func (server *Server) handleResponses(writer http.ResponseWriter, request *http.
 
 	var responsesRequest openai.ResponsesRequest
 	if err := json.Unmarshal(body, &responsesRequest); err != nil {
-		log.Warn("无效的 JSON 请求体", "error", err)
+		log.Warn("无效的 JSON 请求体", "error", err, "body", string(body[:min(len(body), 300)]))
 		payload := openai.ErrorResponse{Error: openai.ErrorObject{
 			Message: "无效的 JSON 请求体",
 			Type:    "invalid_request_error",

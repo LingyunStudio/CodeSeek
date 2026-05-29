@@ -5,6 +5,7 @@ import (
 	"embed"
 	"fmt"
 	"io"
+"encoding/json"
 	"io/fs"
 	"os"
 "os/exec"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"codeseek/internal/config"
+"codeseek/internal/extension/codex"
 	"codeseek/internal/logger"
 	"codeseek/internal/service/app"
 
@@ -197,7 +199,7 @@ func (a *App) LoadConfig() (map[string]any, error) {
 	}
 	// Ensure we're using a writable copy (e.g. %APPDATA%).
 	a.ensureWritableConfig()
-	return configToMap(cfg, a.configPath, a.activeModel), nil
+	return configToMap(cfg, a.configPath, a.GetActiveModel()), nil
 }
 
 func (a *App) GetConfigPath() string { return a.configPath }
@@ -230,8 +232,7 @@ func (a *App) StartServer() error {
 			}
 		}
 	}
-
-n	// Auto-backup and enable Codex proxy.
+	// Auto-backup and enable Codex proxy.
 	a.ensureCodexBackupAndEnable()
 	ctx, cancel := context.WithCancel(context.Background())
 	a.serverCtx = ctx
@@ -304,15 +305,19 @@ func (a *App) GetModels() []string {
 
 func (a *App) GetActiveModel() string {
 	if a.activeModel == "" {
-		// Return the first route alias, or the first available model.
-		for alias := range a.cfg.Routes {
-			return alias
+		// Return the upstream model from the first route.
+		for _, route := range a.cfg.Routes {
+			return route.Model
 		}
 		models := a.GetModels()
 		if len(models) > 0 {
 			return models[0]
 		}
-		return "codeseek"
+		return "deepseek-v4-pro"
+	}
+	// If activeModel is a route alias, return the underlying model.
+	if route, ok := a.cfg.Routes[a.activeModel]; ok && route.Model != "" {
+		return route.Model
 	}
 	return a.activeModel
 }
@@ -485,9 +490,9 @@ func (a *App) EnableCodexProxy() error {
 	content := string(data)
 	baseURL := "http://127.0.0.1:" + a.GetPort() + "/v1"
 	line := "openai_base_url = \"" + baseURL + "\""
+	catalogLine := "model_catalog_json = \"" + strings.ReplaceAll(filepath.Join(a.codexHome, "models_catalog.json"), "\\", "\\\\") + "\""
 
 	if strings.Contains(content, "openai_base_url") {
-		// Replace existing line
 		lines := strings.Split(content, "\n")
 		for i, l := range lines {
 			if strings.HasPrefix(strings.TrimSpace(l), "openai_base_url") {
@@ -497,18 +502,63 @@ func (a *App) EnableCodexProxy() error {
 		}
 		content = strings.Join(lines, "\n")
 	} else {
-		// Inject after any existing [openai] section, or at the top
 		if idx := strings.Index(content, "[openai]"); idx >= 0 {
-			// Insert after the [openai] line
 			end := strings.Index(content[idx:], "\n[")
 			if end < 0 { end = len(content[idx:]) }
-			insertAt := idx + end
-			content = content[:insertAt] + "\n" + line + content[insertAt:]
+			content = content[:idx+end] + "\n" + line + "\n" + catalogLine + content[idx+end:]
 		} else {
-			content = line + "\n" + content
+			content = line + "\n" + catalogLine + "\n" + content
 		}
 	}
-	return os.WriteFile(path, []byte(content), 0644)
+
+	// Ensure model_catalog_json is present
+	if !strings.Contains(content, "model_catalog_json") {
+		content = strings.Replace(content, line, line+"\n"+catalogLine, 1)
+	}
+
+	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
+		return err
+	}
+
+	// Write models_catalog.json using the built-in generator, then filter out
+	// route aliases (only keep models with provider offers).
+	if a.cfg != nil {
+		providerCfg := config.ProviderFromGlobalConfig(a.cfg)
+		pluginCfg := config.PluginFromGlobalConfig(a.cfg)
+		catalogPath := filepath.Join(a.codexHome, "models_catalog.json")
+		if err := codex.WriteModelsCatalog(catalogPath, providerCfg, pluginCfg); err != nil {
+			a.logRing.Write([]byte(fmt.Sprintf("models_catalog.json: %v", err)))
+		} else {
+			// Filter out route aliases — only keep real model slugs with offers.
+			filterCatalogToOffers(catalogPath, a.cfg)
+		}
+	}
+
+	return nil
+}
+
+func filterCatalogToOffers(path string, cfg *config.Config) {
+	data, err := os.ReadFile(path)
+	if err != nil { return }
+	var catalog struct {
+		Models []map[string]any `json:"models"`
+	}
+	if json.Unmarshal(data, &catalog) != nil { return }
+	offered := make(map[string]bool)
+	for _, def := range cfg.ProviderDefs {
+		for _, offer := range def.Offers {
+			offered[offer.Model] = true
+		}
+	}
+	filtered := make([]map[string]any, 0, len(catalog.Models))
+	for _, m := range catalog.Models {
+		if slug, ok := m["slug"].(string); ok && offered[slug] {
+			filtered = append(filtered, m)
+		}
+	}
+	catalog.Models = filtered
+	newData, _ := json.MarshalIndent(catalog, "", "  ")
+	os.WriteFile(path, newData, 0644)
 }
 
 // DisableCodexProxy restores the Codex config from backup.
@@ -652,15 +702,12 @@ func main() {
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(sub),
 		},
-t	SingleInstance: &application.SingleInstanceOptions{UniqueID: "CodeSeek-App-v1"},
 		Mac: application.MacOptions{
 			ActivationPolicy: application.ActivationPolicyAccessory,
 		},
-t	SingleInstance: &application.SingleInstanceOptions{UniqueID: "CodeSeek-App-v1"},
 		Services: []application.Service{
 			application.NewService(guiApp),
 		},
-t	SingleInstance: &application.SingleInstanceOptions{UniqueID: "CodeSeek-App-v1"},
 	})
 	// Load icons from embedded assets.
 

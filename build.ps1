@@ -14,10 +14,21 @@ Copy-Item (Join-Path $PSScriptRoot "assets\icon-app.png") (Join-Path $guiDir "fr
 # Step 3: Generate multi-res ICO and Windows resource (goversioninfo)
 go run (Join-Path $PSScriptRoot "scripts\makeico.go")
 Push-Location $guiDir
-# Clean old .syso files
+# Clean old .syso files, build icon resource with windres
 Remove-Item *.syso -Force -ErrorAction SilentlyContinue
-$gvi = (Join-Path (go env GOPATH) "bin\goversioninfo.exe")
-& $gvi -64 versioninfo.json
+"1 ICON `"codeseek.ico`"" | Out-File -Encoding ASCII icon.rc
+# Find windres (MinGW/MSYS2/anaconda)
+$windres = Get-Command windres -ErrorAction SilentlyContinue
+if (-not $windres) {
+    $paths = @("D:\anaconda\Library\mingw-w64\bin\windres.exe", "C:\msys64\mingw64\bin\windres.exe")
+    foreach ($p in $paths) { if (Test-Path $p) { $windres = $p; break } }
+}
+if ($windres) {
+    & $windres -i icon.rc -o codeseek.syso -O coff
+    Remove-Item icon.rc
+} else {
+    throw "windres not found. Install MinGW or MSYS2."
+}
 Pop-Location
 
 # Step 4: Generate Wails bindings
