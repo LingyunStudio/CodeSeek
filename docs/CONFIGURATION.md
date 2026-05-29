@@ -2,7 +2,7 @@
 
 > 完整示例见 [`config.example.yml`](config.example.yml)，JSON Schema 见 [`config.schema.json`](config.schema.json)
 
-Moon Bridge 使用 YAML 配置文件。默认路径为当前目录下的 `config.yml`，通过 `-config <path>` 可指定任意路径。
+CodeSeek 使用 YAML 配置文件。默认路径为当前目录下的 `config.yml`，通过 `-config <path>` 可指定任意路径。
 
 ## 顶层结构
 
@@ -20,7 +20,7 @@ server:
 system_prompt: ""  # 全局 system prompt（可选）
 
 defaults:
-  model: "moonbridge"
+  model: "codeseek"
   max_tokens: 65536
 ```
 
@@ -83,7 +83,7 @@ providers:
     base_url: "https://api.example.com"
     api_key: "sk-..."
     version: "2023-06-01"
-    user_agent: "moonbridge/1.0"
+    user_agent: "codeseek/1.0"
     protocol: "anthropic"         # 默认 anthropic
 
     # Google GenAI 特有字段（protocol: google-genai）
@@ -173,7 +173,7 @@ extensions:
   db_sqlite:
     enabled: true
     config:
-      path: ./data/moonbridge.db
+      path: ./data/codeseek.db
       wal: true
       busy_timeout_ms: 5000
       max_open_conns: 1
@@ -203,7 +203,7 @@ proxy:
 
 | 标志 | 默认值 | 说明 |
 |------|--------|------|
-| `-config` | `${XDG_CONFIG_HOME}/moonbridge/config.yml` | 配置文件路径 |
+| `-config` | `${XDG_CONFIG_HOME}/codeseek/config.yml` | 配置文件路径 |
 | `-addr` | 来自配置文件 | 覆盖监听地址 |
 | `-mode` | 来自配置文件 | 覆盖运行模式（Transform/CaptureAnthropic/CaptureResponse） |
 | `-print-addr` | — | 打印配置的监听地址后退出 |

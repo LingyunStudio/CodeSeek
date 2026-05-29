@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"moonbridge/internal/format"
-	"moonbridge/internal/protocol/anthropic"
+	"codeseek/internal/format"
+	"codeseek/internal/protocol/anthropic"
 )
 
 // ---------------------------------------------------------------------------

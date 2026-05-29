@@ -10,14 +10,14 @@ import (
 	"strings"
 	"time"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/extension/plugin"
-	"moonbridge/internal/logger"
-	"moonbridge/internal/protocol/openai"
-	"moonbridge/internal/service/provider"
-	"moonbridge/internal/service/stats"
+	"codeseek/internal/config"
+	"codeseek/internal/extension/plugin"
+	"codeseek/internal/logger"
+	"codeseek/internal/protocol/openai"
+	"codeseek/internal/service/provider"
+	"codeseek/internal/service/stats"
 
-	mbtrace "moonbridge/internal/service/trace"
+	mbtrace "codeseek/internal/service/trace"
 )
 
 func (server *Server) onRequestCompleted(model, actualModel, providerKey string, startTime time.Time, usage plugin.RequestUsage, cost float64, status, errMsg string) {
@@ -50,6 +50,18 @@ func (server *Server) handleResponses(writer http.ResponseWriter, request *http.
 	log := slog.Default().With("path", request.URL.Path, "method", request.Method, "remote", request.RemoteAddr)
 	log.Debug("收到请求")
 	requestStart := time.Now()
+
+	// Reject WebSocket upgrade requests so Codex falls back to HTTP.
+	if strings.EqualFold(request.Header.Get("Upgrade"), "websocket") {
+		log.Debug("拒绝 WebSocket 升级请求")
+		writeOpenAIError(writer, http.StatusUpgradeRequired, openai.ErrorResponse{Error: openai.ErrorObject{
+			Message: "WebSocket is not supported. Use HTTP POST instead.",
+			Type:    "invalid_request_error",
+			Code:    "websocket_not_supported",
+		}})
+		return
+	}
+
 	if request.Method != http.MethodPost {
 		log.Warn("方法不允许", "method", request.Method)
 		writeOpenAIError(writer, http.StatusMethodNotAllowed, openai.ErrorResponse{Error: openai.ErrorObject{

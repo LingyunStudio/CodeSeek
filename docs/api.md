@@ -1,6 +1,6 @@
 # API 接口
 
-Moon Bridge 对外暴露 OpenAI Responses 兼容端点、模型列表端点和可选的管理 API。
+CodeSeek 对外暴露 OpenAI Responses 兼容端点、模型列表端点和可选的管理 API。
 
 ## 基础信息
 
@@ -88,7 +88,7 @@ data: {"response": {...}}
 
 ## 与 Codex CLI 集成
 
-在 Codex 配置中指向 Moon Bridge 地址：
+在 Codex 配置中指向 CodeSeek 地址：
 
 ```toml
 [openai]
@@ -96,4 +96,4 @@ base_url = "http://127.0.0.1:38440/v1"
 api_key = "any-non-empty-value"
 ```
 
-Moon Bridge 自动处理路由和协议转换。
+CodeSeek 自动处理路由和协议转换。

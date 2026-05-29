@@ -3,11 +3,11 @@ package plugin_test
 import (
 	"context"
 	"encoding/json"
-	"moonbridge/internal/format"
+	"codeseek/internal/format"
 	"testing"
 
-	"moonbridge/internal/extension/plugin"
-	"moonbridge/internal/protocol/openai"
+	"codeseek/internal/extension/plugin"
+	"codeseek/internal/protocol/openai"
 )
 
 // --- Test helpers ---

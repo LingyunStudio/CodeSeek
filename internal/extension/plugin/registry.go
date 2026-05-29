@@ -7,10 +7,10 @@ import (
 	"log/slog"
 	"net/http"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/format"
-	"moonbridge/internal/logger"
-	"moonbridge/internal/protocol/openai"
+	"codeseek/internal/config"
+	"codeseek/internal/format"
+	"codeseek/internal/logger"
+	"codeseek/internal/protocol/openai"
 )
 
 // Registry holds registered plugins and dispatches to their capabilities.

@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/extension/plugin"
-	"moonbridge/internal/format"
+	"codeseek/internal/config"
+	"codeseek/internal/extension/plugin"
+	"codeseek/internal/format"
 )
 
 const PluginName = "visual"

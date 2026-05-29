@@ -9,9 +9,9 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/service/provider"
-	"moonbridge/internal/service/stats"
+	"codeseek/internal/config"
+	"codeseek/internal/service/provider"
+	"codeseek/internal/service/stats"
 )
 
 // ConfigSnapshot is an immutable snapshot of the runtime state.

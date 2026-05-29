@@ -10,9 +10,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/extension/plugin"
-	"moonbridge/internal/format"
+	"codeseek/internal/config"
+	"codeseek/internal/extension/plugin"
+	"codeseek/internal/format"
 )
 
 const PluginName = "kimi_workaround"

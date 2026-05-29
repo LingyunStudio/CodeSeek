@@ -9,9 +9,9 @@
 package websearchinjected
 
 import (
-	"moonbridge/internal/extension/websearch"
-	"moonbridge/internal/format"
-	"moonbridge/internal/protocol/anthropic"
+	"codeseek/internal/extension/websearch"
+	"codeseek/internal/format"
+	"codeseek/internal/protocol/anthropic"
 )
 
 // IsEnabled checks whether the injected web search extension should activate.

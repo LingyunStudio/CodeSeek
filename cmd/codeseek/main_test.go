@@ -7,22 +7,22 @@ import (
 	"strings"
 	"testing"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/extension/codex"
+	"codeseek/internal/config"
+	"codeseek/internal/extension/codex"
 )
 
 func TestPrintCodexConfigTomlDoesNotSetServiceTier(t *testing.T) {
 	var output bytes.Buffer
 	cfg := config.Config{
 		Routes: map[string]config.RouteEntry{
-			"moonbridge": {
+			"codeseek": {
 				Provider:      "openai",
 				Model:         "gpt-5.4",
 				ContextWindow: 200000,
 			},
 		},
 	}
-	err := codex.GenerateConfigToml(&output, "moonbridge", "http://127.0.0.1:38440/v1", "",
+	err := codex.GenerateConfigToml(&output, "codeseek", "http://127.0.0.1:38440/v1", "",
 		config.ProviderFromGlobalConfig(&cfg), config.PluginFromGlobalConfig(&cfg), config.ServerFromGlobalConfig(&cfg))
 	if err != nil {
 		t.Fatalf("codex.GenerateConfigToml() error = %v", err)
@@ -35,8 +35,8 @@ func TestPrintCodexConfigTomlDoesNotSetServiceTier(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		`model = "moonbridge"`,
-		`model_provider = "moonbridge"`,
+		`model = "codeseek"`,
+		`model_provider = "codeseek"`,
 		`model_context_window = 200000`,
 		`wire_api = "responses"`,
 	} {
@@ -81,7 +81,7 @@ routes:
 	}
 	output := stderr.String()
 	for _, want := range []string{
-		"Moon Bridge 启动失败：配置文件加载失败",
+		"CodeSeek 启动失败：配置文件加载失败",
 		"配置文件: " + configPath,
 		"providers.openai.protocol must be \"anthropic\", \"openai-response\", \"google-genai\", or \"openai-chat\"",
 		"Responses 直通请使用 openai-response",
@@ -95,7 +95,7 @@ routes:
 func TestRunUsesXDGDefaultConfigPath(t *testing.T) {
 	configHome := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", configHome)
-	configDir := filepath.Join(configHome, "moonbridge")
+	configDir := filepath.Join(configHome, "codeseek")
 	if err := os.Mkdir(configDir, 0755); err != nil {
 		t.Fatalf("Mkdir() error = %v", err)
 	}

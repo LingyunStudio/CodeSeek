@@ -1,0 +1,715 @@
+package main
+
+import (
+	"context"
+	"embed"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+"os/exec"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"codeseek/internal/config"
+	"codeseek/internal/logger"
+	"codeseek/internal/service/app"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
+)
+
+//go:embed frontend
+var frontendAssets embed.FS
+
+// ── LogRing ────────────────────────────────────────────────────────────────
+
+type LogRing struct {
+	mu   sync.Mutex
+	buf  []string
+	pos  int
+	full bool
+}
+
+func NewLogRing(size int) *LogRing { return &LogRing{buf: make([]string, size)} }
+
+func (r *LogRing) Write(p []byte) (n int, err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, line := range strings.Split(strings.TrimRight(string(p), "\n\r"), "\n") {
+		if line == "" {
+			continue
+		}
+		r.buf[r.pos] = line
+		r.pos++
+		if r.pos >= len(r.buf) {
+			r.pos = 0
+			r.full = true
+		}
+	}
+	return len(p), nil
+}
+
+func (r *LogRing) Lines() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !r.full {
+		out := make([]string, r.pos)
+		copy(out, r.buf[:r.pos])
+		return out
+	}
+	out := make([]string, 0, len(r.buf))
+	out = append(out, r.buf[r.pos:]...)
+	out = append(out, r.buf[:r.pos]...)
+	return out
+}
+
+func (r *LogRing) Tail(n int) []string {
+	lines := r.Lines()
+	if len(lines) <= n {
+		return lines
+	}
+	return lines[len(lines)-n:]
+}
+
+// ── App ────────────────────────────────────────────────────────────────────
+
+type App struct {
+	mu           sync.Mutex
+	configPath   string
+	cfg          *config.Config
+	port         string
+	running      bool
+	serverCtx    context.Context
+	serverStop   context.CancelFunc
+	logRing      *LogRing
+	activeModel  string
+	codexHome    string
+}
+
+func (a *App) ServiceName() string { return "CodeSeek" }
+
+func (a *App) ServiceStartup(_ context.Context, _ application.ServiceOptions) error {
+	a.logRing = NewLogRing(500)
+	home, _ := os.UserHomeDir()
+	a.codexHome = filepath.Join(home, ".codex")
+	return nil
+}
+
+func (a *App) ServiceShutdown() error {
+	a.StopServer()
+	return nil
+}
+
+// ── Config Path ────────────────────────────────────────────────────────────
+
+func resolveDefaultConfigPath() string {
+	// 1. %APPDATA%/CodeSeek/config.yml (writable, preferred)
+	if appdata := os.Getenv("APPDATA"); appdata != "" {
+		c := filepath.Join(appdata, "codeseek", "config.yml")
+		if _, err := os.Stat(c); err == nil {
+			return c
+		}
+	}
+	// 2. Next to the exe (read-only template on first run)
+	if exe, err := os.Executable(); err == nil {
+		c := filepath.Join(filepath.Dir(exe), "config.yml")
+		if _, err := os.Stat(c); err == nil {
+			return c
+		}
+	}
+	// 3. Current directory
+	if _, err := os.Stat("config.yml"); err == nil {
+		abs, _ := filepath.Abs("config.yml")
+		return abs
+	}
+	// 4. %USERPROFILE%/.config/codeseek/config.yml
+	if home := os.Getenv("USERPROFILE"); home != "" {
+		c := filepath.Join(home, ".config", "codeseek", "config.yml")
+		if _, err := os.Stat(c); err == nil {
+			return c
+		}
+	}
+	return ""
+}
+
+// isSystemPath checks if path is under a protected system directory.
+func isSystemPath(path string) bool {
+	lower := strings.ToLower(path)
+	root := strings.ToLower(os.Getenv("SystemDrive"))
+	if root == "" { root = "c:" }
+	return strings.HasPrefix(lower, root+"\\program files") ||
+		strings.HasPrefix(lower, root+"\\program files (x86)") ||
+		strings.HasPrefix(lower, root+"\\windows")
+}
+
+func (a *App) ensureWritableConfig() {
+	if a.configPath == "" || !isSystemPath(a.configPath) {
+		return
+	}
+	appdata := os.Getenv("APPDATA")
+	if appdata == "" { return }
+	writablePath := filepath.Join(appdata, "codeseek", "config.yml")
+	if _, err := os.Stat(writablePath); err == nil {
+		a.configPath = writablePath
+		return
+	}
+	if data, err := os.ReadFile(a.configPath); err == nil {
+		os.MkdirAll(filepath.Dir(writablePath), 0755)
+		if os.WriteFile(writablePath, data, 0644) == nil {
+			a.configPath = writablePath
+		}
+	}
+}
+
+// ── Config I/O ─────────────────────────────────────────────────────────────
+
+func (a *App) LoadConfig() (map[string]any, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	if a.configPath == "" {
+		a.configPath = resolveDefaultConfigPath()
+		if a.configPath == "" {
+			path, _ := config.XDGDefaultConfigPath()
+			if path != "" {
+				a.configPath = path
+			}
+		}
+		if a.configPath == "" {
+			return nil, fmt.Errorf("未找到配置文件，请将 config.yml 放在程序同目录或 %%APPDATA%%/codeseek/")
+		}
+	}
+
+	cfg, err := config.LoadFromFileWithOptions(a.configPath, config.LoadOptions{
+		ExtensionSpecs: app.BuiltinExtensions().ConfigSpecs(),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("加载配置失败: %w", err)
+	}
+	a.cfg = &cfg
+	a.port = parsePort(cfg.Addr)
+	if a.activeModel == "" {
+		a.activeModel = cfg.DefaultModelAlias()
+	}
+	// Ensure we're using a writable copy (e.g. %APPDATA%).
+	a.ensureWritableConfig()
+	return configToMap(cfg, a.configPath, a.activeModel), nil
+}
+
+func (a *App) GetConfigPath() string { return a.configPath }
+
+func (a *App) SetConfigPath(path string) { a.configPath = path }
+
+// ── Server ─────────────────────────────────────────────────────────────────
+
+func (a *App) StartServer() error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.running {
+		return fmt.Errorf("服务已在运行")
+	}
+	if a.cfg == nil {
+		return fmt.Errorf("请先加载配置")
+	}
+	cfgCopy := *a.cfg
+	// Ensure data directory exists for SQLite persistence.
+	if cfgCopy.Extensions != nil {
+		if dbCfg, ok := cfgCopy.Extensions["db_sqlite"]; ok {
+			if dbCfg.RawConfig != nil {
+				if path, ok := dbCfg.RawConfig["path"].(string); ok && path != "" {
+					dir := filepath.Dir(path)
+					if strings.HasPrefix(dir, ".") {
+						dir = filepath.Join(filepath.Dir(a.configPath), dir)
+					}
+					os.MkdirAll(dir, 0755)
+				}
+			}
+		}
+	}
+
+n	// Auto-backup and enable Codex proxy.
+	a.ensureCodexBackupAndEnable()
+	ctx, cancel := context.WithCancel(context.Background())
+	a.serverCtx = ctx
+	a.serverStop = cancel
+	logger.Init(logger.Config{Level: "info", Format: "text", Output: io.MultiWriter(a.logRing, os.Stderr)})
+	go func() {
+		a.logRing.Write([]byte(fmt.Sprintf("CodeSeek 启动中，监听 %s ...", cfgCopy.Addr)))
+		if err := app.RunServer(ctx, cfgCopy, io.MultiWriter(a.logRing, os.Stderr)); err != nil {
+			a.logRing.Write([]byte(fmt.Sprintf("服务错误: %v", err)))
+		}
+	}()
+	time.Sleep(300 * time.Millisecond)
+	a.running = true
+	return nil
+}
+
+func (a *App) StopServer() error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if !a.running {
+		return nil
+	}
+	if a.serverStop != nil {
+	a.disableCodexProxyIfEnabled()
+		a.serverStop()
+	}
+	a.running = false
+	a.serverCtx = nil
+	a.serverStop = nil
+	return nil
+}
+
+func (a *App) IsRunning() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.running
+}
+
+// ── Logs ──────────────────────────────────────────────────────────────────
+
+func (a *App) GetLogs() []string {
+	if a.logRing == nil {
+		return nil
+	}
+	return a.logRing.Tail(200)
+}
+
+// ── Model Selection ────────────────────────────────────────────────────────
+
+func (a *App) GetModels() []string {
+	if a.cfg == nil {
+		return nil
+	}
+	// Only return models that have at least one provider offer.
+	hasOffer := make(map[string]bool)
+	for _, def := range a.cfg.ProviderDefs {
+		for _, offer := range def.Offers {
+			hasOffer[offer.Model] = true
+		}
+	}
+	var names []string
+	for slug := range a.cfg.Models {
+		if hasOffer[slug] {
+			names = append(names, slug)
+		}
+	}
+	sort.Strings(names)
+	return names
+}
+
+func (a *App) GetActiveModel() string {
+	if a.activeModel == "" {
+		// Return the first route alias, or the first available model.
+		for alias := range a.cfg.Routes {
+			return alias
+		}
+		models := a.GetModels()
+		if len(models) > 0 {
+			return models[0]
+		}
+		return "codeseek"
+	}
+	return a.activeModel
+}
+
+func (a *App) SetActiveModel(model string) {
+	a.activeModel = model
+	// Update all routes pointing to the current active model's route to use the new model.
+	if a.cfg != nil && a.cfg.Routes != nil {
+		for alias, route := range a.cfg.Routes {
+			if provider, ok := a.cfg.ProviderDefs[route.Provider]; ok {
+				if _, ok := provider.Models[model]; ok {
+					route.Model = model
+					a.cfg.Routes[alias] = route
+				}
+			}
+		}
+	}
+}
+
+// ── API Key ───────────────────────────────────────────────────────────────
+
+func (a *App) GetAPIKey(provider string) string {
+	if a.cfg == nil {
+		return ""
+	}
+	if def, ok := a.cfg.ProviderDefs[provider]; ok {
+		return def.APIKey
+	}
+	return ""
+}
+
+func (a *App) SetAPIKey(provider, key string) error {
+	if a.cfg == nil {
+		return fmt.Errorf("请先加载配置")
+	}
+	def, ok := a.cfg.ProviderDefs[provider]
+	if !ok {
+		return fmt.Errorf("provider %q 不存在", provider)
+	}
+	def.APIKey = key
+	a.cfg.ProviderDefs[provider] = def
+
+	// Write back to config.yml.
+	if a.configPath != "" {
+		data, err := os.ReadFile(a.configPath)
+		if err != nil {
+			return fmt.Errorf("读取配置文件失败: %w", err)
+		}
+		lines := strings.Split(string(data), "\n")
+		inProvider := false
+		found := false
+		providerIndent := ""
+		for i, line := range lines {
+			trimmed := strings.TrimSpace(line)
+			if trimmed == provider+":" {
+				inProvider = true
+				// Detect indentation from this line
+				providerIndent = line[:len(line)-len(trimmed)]
+				continue
+			}
+			if inProvider {
+				if strings.HasPrefix(trimmed, "api_key:") {
+					indent := line[:len(line)-len(trimmed)]
+					lines[i] = indent + "api_key: \"" + key + "\""
+					found = true
+					break
+				}
+				// If we hit another top-level key, we're past the provider block
+				if trimmed != "" && !strings.HasPrefix(line, " ") && !strings.HasPrefix(line, "\t") {
+					break
+				}
+			}
+		}
+		if !found && providerIndent != "" {
+			// API key line not found — insert it after the provider name line.
+			for i, line := range lines {
+				if strings.TrimSpace(line) == provider+":" {
+					lines[i] = line + "\n" + providerIndent + "  api_key: \"" + key + "\""
+					break
+				}
+			}
+		}
+		newData := strings.Join(lines, "\n")
+		if err := os.WriteFile(a.configPath, []byte(newData), 0644); err != nil {
+			return fmt.Errorf("写入配置文件失败: %w", err)
+		}
+	}
+	return nil
+}
+
+func (a *App) GetProviderName() string {
+	if a.cfg == nil {
+		return ""
+	}
+	// Return the first provider name from routes
+	for _, route := range a.cfg.Routes {
+		return route.Provider
+	}
+	for key := range a.cfg.ProviderDefs {
+		return key
+	}
+	return ""
+}
+
+// ── Port ──────────────────────────────────────────────────────────────────
+
+func (a *App) GetPort() string {
+	if a.port == "" {
+		return "38440"
+	}
+	return a.port
+}
+
+func (a *App) SetPort(port string) { a.port = port }
+
+// ── Codex Config ──────────────────────────────────────────────────────────
+
+func (a *App) GetCodexHome() string { return a.codexHome }
+
+func (a *App) BackupCodexConfig() error {
+	src := filepath.Join(a.codexHome, "config.toml")
+	if _, err := os.Stat(src); os.IsNotExist(err) {
+		return fmt.Errorf("未找到 Codex 配置文件: %s", src)
+	}
+	dst := src + ".codeseek.bak"
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(dst, data, 0644)
+}
+
+func (a *App) RestoreCodexConfig() error {
+	dst := filepath.Join(a.codexHome, "config.toml")
+	src := dst + ".codeseek.bak"
+	if _, err := os.Stat(src); os.IsNotExist(err) {
+		return fmt.Errorf("未找到备份文件，请先备份")
+	}
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(dst, data, 0644)
+}
+
+// EnsureCodexBackup creates a backup of Codex config if one doesn't exist.
+func (a *App) EnsureCodexBackup() (bool, error) {
+	src := filepath.Join(a.codexHome, "config.toml")
+	dst := src + ".codeseek.bak"
+	if _, err := os.Stat(dst); err == nil {
+		return false, nil // already backed up
+	}
+	if _, err := os.Stat(src); os.IsNotExist(err) {
+		return false, nil // no Codex config to back up
+	}
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return false, err
+	}
+	return true, os.WriteFile(dst, data, 0644)
+}
+
+// EnableCodexProxy injects openai_base_url into the Codex config.
+func (a *App) EnableCodexProxy() error {
+	path := filepath.Join(a.codexHome, "config.toml")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	content := string(data)
+	baseURL := "http://127.0.0.1:" + a.GetPort() + "/v1"
+	line := "openai_base_url = \"" + baseURL + "\""
+
+	if strings.Contains(content, "openai_base_url") {
+		// Replace existing line
+		lines := strings.Split(content, "\n")
+		for i, l := range lines {
+			if strings.HasPrefix(strings.TrimSpace(l), "openai_base_url") {
+				lines[i] = line
+				break
+			}
+		}
+		content = strings.Join(lines, "\n")
+	} else {
+		// Inject after any existing [openai] section, or at the top
+		if idx := strings.Index(content, "[openai]"); idx >= 0 {
+			// Insert after the [openai] line
+			end := strings.Index(content[idx:], "\n[")
+			if end < 0 { end = len(content[idx:]) }
+			insertAt := idx + end
+			content = content[:insertAt] + "\n" + line + content[insertAt:]
+		} else {
+			content = line + "\n" + content
+		}
+	}
+	return os.WriteFile(path, []byte(content), 0644)
+}
+
+// DisableCodexProxy restores the Codex config from backup.
+func (a *App) DisableCodexProxy() error {
+	return a.RestoreCodexConfig()
+}
+
+// IsCodexRunning checks if any codex.exe process is running.
+func (a *App) IsCodexRunning() bool {
+	cmd := exec.Command("tasklist", "/FI", "IMAGENAME eq codex.exe", "/NH")
+	out, err := cmd.Output()
+	if err != nil {
+		return false
+	}
+	return strings.Contains(strings.ToLower(string(out)), "codex.exe")
+}
+
+func (a *App) ensureCodexBackupAndEnable() {
+	backedUp, err := a.EnsureCodexBackup()
+	if err != nil {
+		a.logRing.Write([]byte(fmt.Sprintf("Codex 备份失败: %v", err)))
+		return
+	}
+	if backedUp {
+		a.logRing.Write([]byte("Codex 配置已备份"))
+	}
+	if err := a.EnableCodexProxy(); err != nil {
+		a.logRing.Write([]byte(fmt.Sprintf("Codex 代理配置失败: %v", err)))
+	} else {
+		a.logRing.Write([]byte("Codex 代理已启用"))
+	}
+}
+
+func (a *App) disableCodexProxyIfEnabled() {
+	if err := a.DisableCodexProxy(); err != nil {
+		a.logRing.Write([]byte(fmt.Sprintf("Codex 配置恢复失败: %v (可手动恢复)")))
+	} else {
+		a.logRing.Write([]byte("Codex 配置已恢复"))
+	}
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+
+func parsePort(addr string) string {
+	for i := len(addr) - 1; i >= 0; i-- {
+		if addr[i] == ':' {
+			return addr[i+1:]
+		}
+	}
+	return ""
+}
+
+func configToMap(cfg config.Config, configPath, activeModel string) map[string]any {
+	providers := make([]map[string]any, 0)
+	providerNames := make([]string, 0)
+	for key, def := range cfg.ProviderDefs {
+		modelNames := make([]string, 0, len(def.Models))
+		for name := range def.Models {
+			modelNames = append(modelNames, name)
+		}
+		providers = append(providers, map[string]any{
+			"key":        key,
+			"base_url":   def.BaseURL,
+			"protocol":   valueOrDefault(def.Protocol, "anthropic"),
+			"models":     modelNames,
+			"user_agent": def.UserAgent,
+			"version":    def.Version,
+		})
+		providerNames = append(providerNames, key)
+	}
+	routes := make([]map[string]any, 0)
+	for alias, route := range cfg.Routes {
+		routes = append(routes, map[string]any{"alias": alias, "provider": route.Provider, "model": route.Model})
+	}
+	modelsSlice := make([]map[string]any, 0)
+	modelNames := make([]string, 0)
+	// Only include models that have at least one provider offer.
+	hasOffer := make(map[string]bool)
+	for _, def := range cfg.ProviderDefs {
+		for _, offer := range def.Offers {
+			hasOffer[offer.Model] = true
+		}
+	}
+	for slug, def := range cfg.Models {
+		if !hasOffer[slug] {
+			continue
+		}
+		modelsSlice = append(modelsSlice, map[string]any{
+			"slug":                        slug,
+			"display_name":                def.DisplayName,
+			"context_window":              def.ContextWindow,
+			"max_output_tokens":           def.MaxOutputTokens,
+			"default_reasoning_level":     def.DefaultReasoningLevel,
+			"supports_reasoning_summaries": def.SupportsReasoningSummaries,
+		})
+		modelNames = append(modelNames, slug)
+	}
+	return map[string]any{
+		"mode":         string(cfg.Mode),
+		"addr":         cfg.Addr,
+		"log_level":    cfg.LogLevel,
+		"log_format":   cfg.LogFormat,
+		"config_path":  configPath,
+		"active_model": activeModel,
+		"model_names":  modelNames,
+		"provider_names": providerNames,
+		"providers":    providers,
+		"routes":       routes,
+		"models":       modelsSlice,
+		"cache":        map[string]any{"mode": cfg.Cache.Mode, "ttl": cfg.Cache.TTL},
+		"web_search":   map[string]any{"support": string(cfg.WebSearchSupport), "tavily_key": cfg.TavilyAPIKey},
+		"extensions":   cfg.Extensions,
+	}
+}
+
+func valueOrDefault(v, fallback string) string {
+	if v == "" {
+		return fallback
+	}
+	return v
+}
+
+// ── Entry Point ────────────────────────────────────────────────────────────
+
+func main() {
+	sub, err := fs.Sub(frontendAssets, "frontend")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "加载前端资源失败:", err)
+		os.Exit(1)
+	}
+
+	guiApp := &App{}
+
+	// Load app icon for Windows (embedded resource).
+	appIconData, _ := fs.ReadFile(sub, "src/icon-app.png")
+
+	wailsApp := application.New(application.Options{
+		Name:        "CodeSeek",
+		Description: "LLM API 协议转换与模型路由代理",
+		Icon:        appIconData,
+		Assets: application.AssetOptions{
+			Handler: application.AssetFileServerFS(sub),
+		},
+t	SingleInstance: &application.SingleInstanceOptions{UniqueID: "CodeSeek-App-v1"},
+		Mac: application.MacOptions{
+			ActivationPolicy: application.ActivationPolicyAccessory,
+		},
+t	SingleInstance: &application.SingleInstanceOptions{UniqueID: "CodeSeek-App-v1"},
+		Services: []application.Service{
+			application.NewService(guiApp),
+		},
+t	SingleInstance: &application.SingleInstanceOptions{UniqueID: "CodeSeek-App-v1"},
+	})
+	// Load icons from embedded assets.
+
+	win := wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
+		Name:  "main",
+		Title: "CodeSeek",
+		Width: 1100,
+		Height: 720,
+	})
+
+	// ── System Tray ──
+	tray := wailsApp.SystemTray.New()
+	tray.SetTooltip("CodeSeek - 协议转换代理")
+
+	trayIcon, _ := fs.ReadFile(sub, "src/icon-tray.png")
+	if len(trayIcon) > 0 {
+		tray.SetIcon(trayIcon)
+	}
+
+	// Tray click → show window.
+	tray.OnClick(func() {
+		if win.IsMinimised() {
+			win.UnMinimise()
+		}
+		win.Show()
+		win.Focus()
+	})
+
+	// Tray right-click menu.
+	trayMenu := wailsApp.Menu.New()
+	trayMenu.Add("显示主窗口").OnClick(func(_ *application.Context) {
+		win.Show()
+		win.Focus()
+	})
+	trayMenu.Add("退出 CodeSeek").OnClick(func(_ *application.Context) {
+		guiApp.StopServer()
+		wailsApp.Quit()
+	})
+	tray.SetMenu(trayMenu)
+
+	// Intercept window close → hide to tray instead of quitting.
+	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		win.Hide()
+		e.Cancel()
+	})
+
+	if err := wailsApp.Run(); err != nil {
+		fmt.Fprintln(os.Stderr, "CodeSeek GUI 启动失败:", err)
+		os.Exit(1)
+	}
+}
+

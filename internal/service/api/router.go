@@ -3,10 +3,10 @@ package api
 import (
 	"net/http"
 
-	"moonbridge/internal/extension/plugin"
-	"moonbridge/internal/service/runtime"
-	"moonbridge/internal/service/stats"
-	"moonbridge/internal/service/store"
+	"codeseek/internal/extension/plugin"
+	"codeseek/internal/service/runtime"
+	"codeseek/internal/service/stats"
+	"codeseek/internal/service/store"
 )
 
 // ConfigStore subset used by the API handlers.

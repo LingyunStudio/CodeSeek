@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/service/store"
+	"codeseek/internal/config"
+	"codeseek/internal/service/store"
 )
 
 func TestSQLiteStoreSeedLoadRoundtrip(t *testing.T) {
@@ -235,7 +235,7 @@ func buildTestConfig() *config.Config {
 		TavilyAPIKey:     "tvly-test-key",
 		SearchMaxRounds:  8,
 		Defaults: config.Defaults{
-			Model:        "moonbridge",
+			Model:        "codeseek",
 			MaxTokens:    4096,
 			SystemPrompt: "You are a test assistant",
 		},
@@ -289,7 +289,7 @@ func buildTestConfig() *config.Config {
 			},
 		},
 		Routes: map[string]config.RouteEntry{
-			"moonbridge": {
+			"codeseek": {
 				Provider:    "anthropic",
 				Model:       "claude-sonnet-4-20250514",
 				DisplayName: "Moonbridge Sonnet",

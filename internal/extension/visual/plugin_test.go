@@ -3,7 +3,7 @@ package visual
 import (
 	"testing"
 
-	"moonbridge/internal/config"
+	"codeseek/internal/config"
 )
 
 func boolPtr(v bool) *bool {

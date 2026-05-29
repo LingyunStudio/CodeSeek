@@ -2,9 +2,9 @@ package store
 
 import (
 	"log/slog"
-	"moonbridge/internal/config"
+	"codeseek/internal/config"
 
-	"moonbridge/internal/db"
+	"codeseek/internal/db"
 )
 
 // ConfigStoreConsumer implements db.Consumer for the config_store tables.

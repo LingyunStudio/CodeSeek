@@ -3,10 +3,10 @@ package runtime_test
 import (
 	"testing"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/service/provider"
-	"moonbridge/internal/service/runtime"
-	"moonbridge/internal/service/stats"
+	"codeseek/internal/config"
+	"codeseek/internal/service/provider"
+	"codeseek/internal/service/runtime"
+	"codeseek/internal/service/stats"
 )
 
 func TestNewRuntimeAndCurrent(t *testing.T) {

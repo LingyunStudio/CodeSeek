@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"testing"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/format"
-	"moonbridge/internal/protocol/openai"
-	"moonbridge/internal/service/provider"
-	"moonbridge/internal/service/runtime"
+	"codeseek/internal/config"
+	"codeseek/internal/format"
+	"codeseek/internal/protocol/openai"
+	"codeseek/internal/service/provider"
+	"codeseek/internal/service/runtime"
 )
 
 func TestCoreResponseToCoreStreamEmitsUsageOnCompleted(t *testing.T) {

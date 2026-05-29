@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"moonbridge/internal/service/trace"
+	"codeseek/internal/service/trace"
 )
 
 func TestTracerWritesRedactedRecord(t *testing.T) {

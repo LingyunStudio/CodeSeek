@@ -1,11 +1,11 @@
 package websearchinjected
 
 import (
-	"moonbridge/internal/extension/plugin"
-	"moonbridge/internal/protocol/anthropic"
-	"moonbridge/internal/service/provider"
-	"moonbridge/internal/extension/websearch"
-	"moonbridge/internal/format"
+	"codeseek/internal/extension/plugin"
+	"codeseek/internal/protocol/anthropic"
+	"codeseek/internal/service/provider"
+	"codeseek/internal/extension/websearch"
+	"codeseek/internal/format"
 )
 
 const PluginName = "web_search_injected"

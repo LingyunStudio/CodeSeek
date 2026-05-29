@@ -1,6 +1,6 @@
 // Package codex provides Codex CLI model catalog DTOs and config generation.
 //
-// It is shared by internal/server and cmd/moonbridge to produce
+// It is shared by internal/server and cmd/codeseek to produce
 // model catalog JSON and Codex config.toml fragments.
 package codex
 
@@ -13,9 +13,9 @@ import (
 	"sort"
 	"strings"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/extension/visual"
-	"moonbridge/internal/modelref"
+	"codeseek/internal/config"
+	"codeseek/internal/extension/visual"
+	"codeseek/internal/modelref"
 )
 
 // ModelInfo represents a model entry in the OpenAI /v1/models response.
@@ -505,7 +505,7 @@ func GenerateConfigToml(output io.Writer, modelAlias string, baseURL string, cod
 	}
 
 	fmt.Fprintf(output, "model = %q\n", catalogAlias)
-	fmt.Fprintln(output, `model_provider = "moonbridge"`)
+	fmt.Fprintln(output, `model_provider = "codeseek"`)
 	if route.ContextWindow > 0 {
 		fmt.Fprintf(output, "model_context_window = %d\n", route.ContextWindow)
 	}
@@ -528,8 +528,8 @@ func GenerateConfigToml(output io.Writer, modelAlias string, baseURL string, cod
 	}
 
 	fmt.Fprintln(output)
-	fmt.Fprintln(output, "[model_providers.moonbridge]")
-	fmt.Fprintln(output, `name = "Moon Bridge"`)
+	fmt.Fprintln(output, "[model_providers.codeseek]")
+	fmt.Fprintln(output, `name = "CodeSeek"`)
 	fmt.Fprintf(output, "base_url = %q\n", valueOrDefault(baseURL, "http://"+config.DefaultAddr+"/v1"))
 	if serverCfg.AuthToken != "" {
 		fmt.Fprintln(output, `requires_openai_auth = true`)

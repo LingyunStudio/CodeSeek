@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"moonbridge/internal/service/api"
-	"moonbridge/internal/session"
+	"codeseek/internal/service/api"
+	"codeseek/internal/session"
 )
 
 func (server *Server) ListSessions() []api.SessionInfo {

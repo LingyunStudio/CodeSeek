@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	"moonbridge/internal/protocol/anthropic"
-	"moonbridge/internal/service/store"
+	"codeseek/internal/protocol/anthropic"
+	"codeseek/internal/service/store"
 )
 
 // ---- Providers ----

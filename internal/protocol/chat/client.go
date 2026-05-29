@@ -1,4 +1,4 @@
-// Package chat implements the OpenAI Chat Completions ProviderAdapter for MoonBridge.
+// Package chat implements the OpenAI Chat Completions ProviderAdapter for CodeSeek.
 //
 // Client implements HTTP communication with the OpenAI Chat Completions API.
 package chat

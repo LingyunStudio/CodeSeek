@@ -7,8 +7,8 @@ import (
 	"os"
 	"testing"
 
-	"moonbridge/internal/db"
-	"moonbridge/internal/service/store"
+	"codeseek/internal/db"
+	"codeseek/internal/service/store"
 
 	_ "modernc.org/sqlite"
 )

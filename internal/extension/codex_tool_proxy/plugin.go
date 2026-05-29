@@ -7,8 +7,8 @@
 package codextoolproxy
 
 import (
-	"moonbridge/internal/config"
-	"moonbridge/internal/extension/plugin"
+	"codeseek/internal/config"
+	"codeseek/internal/extension/plugin"
 )
 
 const PluginName = "codex_tool_proxy"

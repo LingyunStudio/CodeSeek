@@ -12,9 +12,9 @@ import (
 	"sync"
 	"testing"
 
-	visualpkg "moonbridge/internal/extension/visual"
-	"moonbridge/internal/format"
-	"moonbridge/internal/protocol/chat"
+	visualpkg "codeseek/internal/extension/visual"
+	"codeseek/internal/format"
+	"codeseek/internal/protocol/chat"
 )
 
 // TestVisualOnOpenAIChat_OrchestratesBriefAcrossTwoMocks proves the visual

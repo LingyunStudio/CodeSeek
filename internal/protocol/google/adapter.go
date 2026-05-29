@@ -1,4 +1,4 @@
-// Package google implements the Google Generative AI (Gemini) ProviderAdapter for MoonBridge.
+// Package google implements the Google Generative AI (Gemini) ProviderAdapter for CodeSeek.
 //
 // GeminiProviderAdapter converts between Core format and Gemini REST API DTOs.
 // It implements format.ProviderAdapter (non-streaming) and format.ProviderStreamAdapter (streaming).
@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"sync"
 
-	"moonbridge/internal/format"
-	"moonbridge/internal/protocol/cache"
+	"codeseek/internal/format"
+	"codeseek/internal/protocol/cache"
 )
 
 // ============================================================================

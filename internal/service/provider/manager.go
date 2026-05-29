@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/modelref"
-	"moonbridge/internal/protocol/anthropic"
+	"codeseek/internal/config"
+	"codeseek/internal/modelref"
+	"codeseek/internal/protocol/anthropic"
 )
 
 // HTTPConfig controls the HTTP connection pool for a provider.

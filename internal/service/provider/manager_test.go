@@ -2,13 +2,13 @@ package provider
 
 import (
 	"context"
-	"moonbridge/internal/protocol/anthropic"
+	"codeseek/internal/protocol/anthropic"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"moonbridge/internal/config"
+	"codeseek/internal/config"
 )
 
 func TestProviderManagerRoutesProtocolAndUpstreamModel(t *testing.T) {

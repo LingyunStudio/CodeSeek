@@ -13,19 +13,19 @@
 
 ```bash
 git clone git@github.com:ZhiYi-R/moon-bridge.git
-cd moon-bridge
+cd CodeSeek
 ```
 
 ### 编译
 
 ```bash
-go build -o moonbridge ./cmd/moonbridge
+go build -o codeseek ./cmd/codeseek
 ```
 
 或直接运行：
 
 ```bash
-go run ./cmd/moonbridge -config config.yml
+go run ./cmd/codeseek -config config.yml
 ```
 
 ## 2. 配置
@@ -79,7 +79,7 @@ routes:
 ## 3. 启动
 
 ```bash
-go run ./cmd/moonbridge -config config.yml
+go run ./cmd/codeseek -config config.yml
 ```
 
 日志输出：

@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"strings"
 
-	"moonbridge/internal/protocol/openai"
-	"moonbridge/internal/protocol/anthropic"
-	"moonbridge/internal/format"
+	"codeseek/internal/protocol/openai"
+	"codeseek/internal/protocol/anthropic"
+	"codeseek/internal/format"
 )
 
 // StripReasoningContent removes the reasoning_content field from message

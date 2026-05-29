@@ -1,4 +1,4 @@
-// Package chat implements the OpenAI Chat Completions ProviderAdapter for MoonBridge.
+// Package chat implements the OpenAI Chat Completions ProviderAdapter for CodeSeek.
 //
 // ChatProviderAdapter converts between Core format and OpenAI Chat Completions
 // REST API DTOs. It implements format.ProviderAdapter (non-streaming) and
@@ -12,7 +12,7 @@ import (
 	"strings"
 	"sync"
 
-	"moonbridge/internal/format"
+	"codeseek/internal/format"
 )
 
 // ============================================================================

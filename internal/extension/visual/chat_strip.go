@@ -1,7 +1,7 @@
 package visual
 
 import (
-	"moonbridge/internal/protocol/chat"
+	"codeseek/internal/protocol/chat"
 )
 
 // StripImagesFromChat strips image_url content parts from a chat.ChatRequest

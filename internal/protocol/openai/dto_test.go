@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"moonbridge/internal/protocol/openai"
+	"codeseek/internal/protocol/openai"
 )
 
 func TestResponseJSONIncludesFunctionCallAndCachedUsage(t *testing.T) {

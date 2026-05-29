@@ -8,7 +8,7 @@ import (
 	"log/slog"
 	"time"
 
-	"moonbridge/internal/protocol/cache"
+	"codeseek/internal/protocol/cache"
 )
 
 // cacheKey computes a stable cache key for Gemini requests.

@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"testing"
 
-	deepseekv4 "moonbridge/internal/extension/deepseek_v4"
-	"moonbridge/internal/format"
-	"moonbridge/internal/protocol/anthropic"
-	"moonbridge/internal/session"
+	deepseekv4 "codeseek/internal/extension/deepseek_v4"
+	"codeseek/internal/format"
+	"codeseek/internal/protocol/anthropic"
+	"codeseek/internal/session"
 )
 
 func TestCoreResponseToStreamEventsEmitsTextAndUsage(t *testing.T) {

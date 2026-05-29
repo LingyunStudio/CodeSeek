@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"moonbridge/internal/protocol/chat"
+	"codeseek/internal/protocol/chat"
 )
 
 func TestStripImagesFromChat_StripsImageURL(t *testing.T) {

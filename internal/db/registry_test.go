@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"moonbridge/internal/db"
+	"codeseek/internal/db"
 
 	_ "modernc.org/sqlite"
 )

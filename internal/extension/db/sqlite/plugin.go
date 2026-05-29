@@ -1,4 +1,4 @@
-// Package dbsqlite implements a Moon Bridge extension that provides a SQLite
+// Package dbsqlite implements a CodeSeek extension that provides a SQLite
 // database backend for persistence consumers.
 //
 // Configuration (in extensions.db_sqlite):
@@ -7,7 +7,7 @@
 //	  db_sqlite:
 //	    enabled: true
 //	    config:
-//	      path: ./data/moonbridge.db
+//	      path: ./data/codeseek.db
 //	      wal: true
 //	      busy_timeout_ms: 5000
 //	      max_open_conns: 1
@@ -19,9 +19,9 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"moonbridge/internal/extension/plugin"
-	"moonbridge/internal/config"
-	"moonbridge/internal/db"
+	"codeseek/internal/extension/plugin"
+	"codeseek/internal/config"
+	"codeseek/internal/db"
 )
 
 const PluginName = "db_sqlite"

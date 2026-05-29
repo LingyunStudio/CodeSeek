@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"log/slog"
-	"moonbridge/internal/protocol/anthropic"
+	"codeseek/internal/protocol/anthropic"
 )
 
 // ToolHandler executes a tool given its input and returns a formatted result string.

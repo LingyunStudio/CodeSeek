@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"moonbridge/internal/service/proxy"
-	mbtrace "moonbridge/internal/service/trace"
+	"codeseek/internal/service/proxy"
+	mbtrace "codeseek/internal/service/trace"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)

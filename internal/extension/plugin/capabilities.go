@@ -4,14 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"moonbridge/internal/protocol/anthropic"
+	"codeseek/internal/protocol/anthropic"
 	"time"
 
-	"moonbridge/internal/logger"
-	"moonbridge/internal/format"
-	"moonbridge/internal/protocol/openai"
+	"codeseek/internal/logger"
+	"codeseek/internal/format"
+	"codeseek/internal/protocol/openai"
 
-	foundationdb "moonbridge/internal/db"
+	foundationdb "codeseek/internal/db"
 )
 
 // --- Request pipeline capabilities ---

@@ -13,17 +13,17 @@ import (
 	"strings"
 	"testing"
 
-	"moonbridge/internal/extension/codex"
-	deepseekv4 "moonbridge/internal/extension/deepseek_v4"
-	"moonbridge/internal/extension/plugin"
-	"moonbridge/internal/config"
-	"moonbridge/internal/logger"
-	"moonbridge/internal/protocol/openai"
-	"moonbridge/internal/format"
-	"moonbridge/internal/service/provider"
-	"moonbridge/internal/service/server"
-	"moonbridge/internal/service/stats"
-	mbtrace "moonbridge/internal/service/trace"
+	"codeseek/internal/extension/codex"
+	deepseekv4 "codeseek/internal/extension/deepseek_v4"
+	"codeseek/internal/extension/plugin"
+	"codeseek/internal/config"
+	"codeseek/internal/logger"
+	"codeseek/internal/protocol/openai"
+	"codeseek/internal/format"
+	"codeseek/internal/service/provider"
+	"codeseek/internal/service/server"
+	"codeseek/internal/service/stats"
+	mbtrace "codeseek/internal/service/trace"
 )
 
 func extensionEnabled(enabled bool) config.ExtensionSettings {

@@ -5,10 +5,10 @@ import (
 	"database/sql"
 	"testing"
 
-	dbd1 "moonbridge/internal/extension/db/d1"
-	"moonbridge/internal/extension/plugin"
-	"moonbridge/internal/config"
-	"moonbridge/internal/db"
+	dbd1 "codeseek/internal/extension/db/d1"
+	"codeseek/internal/extension/plugin"
+	"codeseek/internal/config"
+	"codeseek/internal/db"
 
 	_ "modernc.org/sqlite"
 )

@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	dbsqlite "moonbridge/internal/extension/db/sqlite"
-	"moonbridge/internal/extension/plugin"
-	"moonbridge/internal/config"
+	dbsqlite "codeseek/internal/extension/db/sqlite"
+	"codeseek/internal/extension/plugin"
+	"codeseek/internal/config"
 )
 
 func TestName(t *testing.T) {

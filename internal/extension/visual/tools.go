@@ -1,8 +1,8 @@
 package visual
 
 import (
-	"moonbridge/internal/protocol/anthropic"
-	"moonbridge/internal/format"
+	"codeseek/internal/protocol/anthropic"
+	"codeseek/internal/format"
 )
 
 const (

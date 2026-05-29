@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"moonbridge/internal/format"
-	"moonbridge/internal/protocol/google"
+	"codeseek/internal/format"
+	"codeseek/internal/protocol/google"
 )
 
 // ============================================================================
@@ -2017,15 +2017,15 @@ func TestClient_NewRequestUserAgent(t *testing.T) {
 	client := google.NewClient(google.ClientConfig{
 		BaseURL:   srv.URL,
 		APIKey:    "test-key",
-		UserAgent: "MoonBridge-Test/1.0",
+		UserAgent: "CodeSeek-Test/1.0",
 		Version:   "v1beta",
 		Client:    srv.Client(),
 	})
 
 	_, _ = client.GenerateContent(context.Background(), "gemini-2.0-flash", &google.GenerateContentRequest{})
 
-	if userAgent != "MoonBridge-Test/1.0" {
-		t.Errorf("User-Agent = %q, want MoonBridge-Test/1.0", userAgent)
+	if userAgent != "CodeSeek-Test/1.0" {
+		t.Errorf("User-Agent = %q, want CodeSeek-Test/1.0", userAgent)
 	}
 }
 

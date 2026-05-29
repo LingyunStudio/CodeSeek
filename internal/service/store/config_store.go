@@ -1,4 +1,4 @@
-// Package store implements the ConfigStore persistence layer for Moon Bridge.
+// Package store implements the ConfigStore persistence layer for CodeSeek.
 // It provides a db.Consumer-backed interface for CRUD operations on configuration
 // data, with staging validation and atomic apply.
 package store
@@ -6,7 +6,7 @@ package store
 import (
 	"context"
 
-	"moonbridge/internal/config"
+	"codeseek/internal/config"
 )
 
 // ReloadFunc is called by ApplyPendingChanges to apply a new configuration

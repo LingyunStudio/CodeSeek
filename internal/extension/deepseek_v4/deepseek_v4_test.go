@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"moonbridge/internal/format"
-	pluginpkg "moonbridge/internal/extension/plugin"
-	"moonbridge/internal/protocol/openai"
-	"moonbridge/internal/protocol/anthropic"
+	"codeseek/internal/format"
+	pluginpkg "codeseek/internal/extension/plugin"
+	"codeseek/internal/protocol/openai"
+	"codeseek/internal/protocol/anthropic"
 )
 
 func TestStripReasoningContentStripsField(t *testing.T) {

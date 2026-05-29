@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"moonbridge/internal/extension/plugin"
-	"moonbridge/internal/service/api"
-	"moonbridge/internal/session"
+	"codeseek/internal/extension/plugin"
+	"codeseek/internal/service/api"
+	"codeseek/internal/session"
 )
 
 // Manager handles session lifecycle: lookup, creation, TTL enforcement,

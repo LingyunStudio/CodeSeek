@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	mbtrics "moonbridge/internal/extension/metrics"
-	"moonbridge/internal/extension/plugin"
-	"moonbridge/internal/config"
-	"moonbridge/internal/db"
+	mbtrics "codeseek/internal/extension/metrics"
+	"codeseek/internal/extension/plugin"
+	"codeseek/internal/config"
+	"codeseek/internal/db"
 
 	_ "modernc.org/sqlite"
 )

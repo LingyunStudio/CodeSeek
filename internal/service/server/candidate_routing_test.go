@@ -4,14 +4,14 @@ import (
 	"encoding/json"
 	"testing"
 
-	deepseekv4 "moonbridge/internal/extension/deepseek_v4"
-	"moonbridge/internal/extension/plugin"
-	"moonbridge/internal/format"
-	"moonbridge/internal/protocol/anthropic"
-	openai "moonbridge/internal/protocol/openai"
-	"moonbridge/internal/service/provider"
-	"moonbridge/internal/service/stats"
-	"moonbridge/internal/session"
+	deepseekv4 "codeseek/internal/extension/deepseek_v4"
+	"codeseek/internal/extension/plugin"
+	"codeseek/internal/format"
+	"codeseek/internal/protocol/anthropic"
+	openai "codeseek/internal/protocol/openai"
+	"codeseek/internal/service/provider"
+	"codeseek/internal/service/stats"
+	"codeseek/internal/session"
 )
 
 func TestRequestHasImage(t *testing.T) {

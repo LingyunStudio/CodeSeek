@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"moonbridge/internal/protocol/chat"
-	"moonbridge/internal/format"
-	"moonbridge/internal/protocol/openai"
+	"codeseek/internal/protocol/chat"
+	"codeseek/internal/format"
+	"codeseek/internal/protocol/openai"
 )
 
 // ============================================================================

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/service/store"
+	"codeseek/internal/config"
+	"codeseek/internal/service/store"
 )
 
 // ---- Offers ----

@@ -1,4 +1,4 @@
-// Package metrics implements a Moon Bridge extension that persists per-request
+// Package metrics implements a CodeSeek extension that persists per-request
 // usage metrics to a database via the foundation/db persistence layer.
 //
 // It implements:
@@ -23,9 +23,9 @@ import (
 	"strconv"
 	"time"
 
-	"moonbridge/internal/extension/plugin"
-	"moonbridge/internal/config"
-	"moonbridge/internal/db"
+	"codeseek/internal/extension/plugin"
+	"codeseek/internal/config"
+	"codeseek/internal/db"
 )
 
 const PluginName = "metrics"

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"moonbridge/internal/format"
+	"codeseek/internal/format"
 )
 
 // ---------------------------------------------------------------------------

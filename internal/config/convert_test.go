@@ -3,7 +3,7 @@ package config_test
 import (
 	"testing"
 
-	"moonbridge/internal/config"
+	"codeseek/internal/config"
 )
 
 func TestConfigToFileConfigRoundtrip(t *testing.T) {
@@ -18,7 +18,7 @@ server:
   addr: 127.0.0.1:8080
   auth_token: secret-token
 defaults:
-  model: moonbridge
+  model: codeseek
   max_tokens: 4096
   system_prompt: "You are a helpful assistant"
 web_search:
@@ -61,7 +61,7 @@ providers:
       - model: claude-fast
         upstream_name: claude-fast-4-20250501
 routes:
-  moonbridge:
+  codeseek:
     model: claude-sonnet
     provider: anthropic
     display_name: "Moonbridge Sonnet"
@@ -265,7 +265,7 @@ providers:
     offers:
       - model: claude-test
 routes:
-  moonbridge:
+  codeseek:
     model: claude-test
     provider: main
 `)
@@ -301,8 +301,8 @@ routes:
 	if cfg2.ProviderDefs["main"].BaseURL != "https://provider.example.test" {
 		t.Fatalf("BaseURL = %q", cfg2.ProviderDefs["main"].BaseURL)
 	}
-	if cfg2.Routes["moonbridge"].Provider != "main" {
-		t.Fatalf("Route provider = %q", cfg2.Routes["moonbridge"].Provider)
+	if cfg2.Routes["codeseek"].Provider != "main" {
+		t.Fatalf("Route provider = %q", cfg2.Routes["codeseek"].Provider)
 	}
 }
 

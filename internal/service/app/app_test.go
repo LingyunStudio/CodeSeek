@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/service/provider"
-	"moonbridge/internal/service/stats"
-	mbtrace "moonbridge/internal/service/trace"
+	"codeseek/internal/config"
+	"codeseek/internal/service/provider"
+	"codeseek/internal/service/stats"
+	mbtrace "codeseek/internal/service/trace"
 )
 
 type probeWebSearchCandidateFunc func(context.Context, string, string) (bool, error)
@@ -19,7 +19,7 @@ func (fn probeWebSearchCandidateFunc) ProbeWebSearchCandidate(ctx context.Contex
 }
 
 func TestWelcomeMessage(t *testing.T) {
-	want := "欢迎使用 Moon Bridge!"
+	want := "欢迎使用 CodeSeek!"
 
 	if got := WelcomeMessage(); got != want {
 		t.Fatalf("WelcomeMessage() = %q, want %q", got, want)
@@ -31,7 +31,7 @@ func TestRunWritesWelcomeMessage(t *testing.T) {
 
 	Run(&output)
 
-	want := "欢迎使用 Moon Bridge!\n"
+	want := "欢迎使用 CodeSeek!\n"
 	if got := output.String(); got != want {
 		t.Fatalf("Run() wrote %q, want %q", got, want)
 	}
@@ -60,7 +60,7 @@ func TestResolvePerProviderWebSearchDisabledByConfig(t *testing.T) {
 			"default": {BaseURL: "https://test.example.test", APIKey: "test-key"},
 		},
 		map[string]provider.ModelRoute{
-			"moonbridge": {Name: "claude-test", Provider: "default"},
+			"codeseek": {Name: "claude-test", Provider: "default"},
 		},
 	)
 	if err != nil {
@@ -84,7 +84,7 @@ func TestResolvePerProviderWebSearchEnabledByConfig(t *testing.T) {
 			"default": {BaseURL: "https://test.example.test", APIKey: "test-key"},
 		},
 		map[string]provider.ModelRoute{
-			"moonbridge": {Name: "claude-test", Provider: "default"},
+			"codeseek": {Name: "claude-test", Provider: "default"},
 		},
 	)
 	if err != nil {
@@ -132,7 +132,7 @@ func TestResolvePerProviderWebSearchFallsBackToGlobal(t *testing.T) {
 			"default": {BaseURL: "https://test.example.test", APIKey: "test-key"},
 		},
 		map[string]provider.ModelRoute{
-			"moonbridge": {Name: "claude-test", Provider: "default"},
+			"codeseek": {Name: "claude-test", Provider: "default"},
 		},
 	)
 	if err != nil {
@@ -262,7 +262,7 @@ func TestPricingIndexIncludesProviderModelSlugs(t *testing.T) {
 	// pricing should be indexed by both route aliases AND provider/model slugs.
 	pricing := make(map[string]stats.ModelPricing)
 	routes := map[string]config.RouteEntry{
-		"moonbridge": {
+		"codeseek": {
 			Provider:        "deepseek",
 			Model:           "deepseek-v4-pro",
 			InputPrice:      2,
@@ -331,11 +331,11 @@ func TestPricingIndexIncludesProviderModelSlugs(t *testing.T) {
 	sessionStats.SetPricing(pricing)
 
 	// Verify route alias pricing works.
-	cost := sessionStats.ComputeCost("moonbridge", stats.Usage{
+	cost := sessionStats.ComputeCost("codeseek", stats.Usage{
 		InputTokens: 1000, OutputTokens: 500,
 	})
 	if cost <= 0 {
-		t.Fatalf("ComputeCost(moonbridge, ...) = %f, want > 0", cost)
+		t.Fatalf("ComputeCost(codeseek, ...) = %f, want > 0", cost)
 	}
 
 	// Verify provider/model slug pricing works (this was the bug).

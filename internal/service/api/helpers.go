@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"moonbridge/internal/config"
+	"codeseek/internal/config"
 )
 
 // ---- JSON response helpers ----

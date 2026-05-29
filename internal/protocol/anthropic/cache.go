@@ -6,10 +6,10 @@ import (
 	"log/slog"
 	"strings"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/protocol/cache"
-	"moonbridge/internal/format"
-	"moonbridge/internal/protocol/openai"
+	"codeseek/internal/config"
+	"codeseek/internal/protocol/cache"
+	"codeseek/internal/format"
+	"codeseek/internal/protocol/openai"
 )
 
 // ============================================================================

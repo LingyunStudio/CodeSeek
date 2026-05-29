@@ -1,4 +1,4 @@
-// Package dbd1 implements a Moon Bridge extension that provides a Cloudflare D1
+// Package dbd1 implements a CodeSeek extension that provides a Cloudflare D1
 // database backend for persistence consumers (Worker environment only).
 //
 // The D1 provider does not directly import the Cloudflare Workers SDK. Instead,
@@ -12,7 +12,7 @@
 //	  db_d1:
 //	    enabled: true
 //	    config:
-//	      binding: MOONBRIDGE_DB
+//	      binding: CODESEEK_DB
 package dbd1
 
 import (
@@ -20,9 +20,9 @@ import (
 	"database/sql"
 	"fmt"
 
-	"moonbridge/internal/extension/plugin"
-	"moonbridge/internal/config"
-	"moonbridge/internal/db"
+	"codeseek/internal/extension/plugin"
+	"codeseek/internal/config"
+	"codeseek/internal/db"
 )
 
 const PluginName = "db_d1"

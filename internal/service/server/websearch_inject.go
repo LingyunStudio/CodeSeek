@@ -7,10 +7,10 @@ import (
 	"strings"
 
 	"log/slog"
-	"moonbridge/internal/extension/websearch"
-	"moonbridge/internal/protocol/chat"
-	"moonbridge/internal/protocol/google"
-	openai "moonbridge/internal/protocol/openai"
+	"codeseek/internal/extension/websearch"
+	"codeseek/internal/protocol/chat"
+	"codeseek/internal/protocol/google"
+	openai "codeseek/internal/protocol/openai"
 )
 
 // ============================================================================

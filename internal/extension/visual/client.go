@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	"moonbridge/internal/format"
+	"codeseek/internal/format"
 )
 
-const visualSystemPrompt = "You are Kimi running behind Moon Bridge Visual. Analyze images carefully, state uncertainty, and do not invent visual facts."
+const visualSystemPrompt = "You are Kimi running behind CodeSeek Visual. Analyze images carefully, state uncertainty, and do not invent visual facts."
 
 // CoreProvider is a protocol-agnostic LLM provider interface.
 // It operates on format.CoreRequest / format.CoreResponse so the visual plugin

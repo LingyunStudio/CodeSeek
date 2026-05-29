@@ -40,8 +40,12 @@ config.yml
 config.yaml
 /data/
 /trace/
+logs/
 .env
 docker-compose.yml
+
+# GUI build output
+*.exe
 
 # config schema dumps
 *.schema.json
@@ -56,3 +60,9 @@ build/
 .dev.vars
 /moonbridge
 logs/
+*.syso
+assets/icon-c-*.png
+assets/icon-app.png
+assets/icon-source-framed.png
+cmd/codeseek-gui/codeseek.ico
+dist/

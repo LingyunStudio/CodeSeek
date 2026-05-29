@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	deepseekv4 "moonbridge/internal/extension/deepseek_v4"
-	"moonbridge/internal/extension/visual"
-	"moonbridge/internal/config"
+	deepseekv4 "codeseek/internal/extension/deepseek_v4"
+	"codeseek/internal/extension/visual"
+	"codeseek/internal/config"
 )
 
 func builtinExtensionSpecsForTest() []config.ExtensionConfigSpec {
@@ -109,7 +109,7 @@ func TestXDGDefaultConfigPathUsesXDGConfigHome(t *testing.T) {
 	if err != nil {
 		t.Fatalf("XDGDefaultConfigPath() error = %v", err)
 	}
-	want := filepath.Join(configHome, "moonbridge", "config.yml")
+	want := filepath.Join(configHome, "codeseek", "config.yml")
 	if got != want {
 		t.Fatalf("XDGDefaultConfigPath() = %q, want %q", got, want)
 	}
@@ -124,7 +124,7 @@ func TestXDGDefaultConfigPathFallsBackToHome(t *testing.T) {
 	if err != nil {
 		t.Fatalf("XDGDefaultConfigPath() error = %v", err)
 	}
-	want := filepath.Join(configHome, ".config", "moonbridge", "config.yml")
+	want := filepath.Join(configHome, ".config", "codeseek", "config.yml")
 	if got != want {
 		t.Fatalf("XDGDefaultConfigPath() = %q, want %q", got, want)
 	}
@@ -142,7 +142,7 @@ providers:
     offers:
       - model: claude-test
 routes:
-  moonbridge:
+  codeseek:
     model: claude-test
     provider: main
 web_search:
@@ -187,7 +187,7 @@ providers:
     offers:
       - model: gpt-image-1.5
 routes:
-  moonbridge:
+  codeseek:
     model: deepseek-v4-pro
     provider: deepseek
   image:
@@ -200,17 +200,17 @@ routes:
 	if cfg.ProviderDefs["openai"].Protocol != config.ProtocolOpenAIResponse {
 		t.Fatalf("openai provider = %+v", cfg.ProviderDefs["openai"])
 	}
-	if !cfg.ExtensionEnabled(deepseekv4.PluginName, "moonbridge") {
-		t.Fatalf("ExtensionEnabled(deepseek_v4, moonbridge) = false, want true")
+	if !cfg.ExtensionEnabled(deepseekv4.PluginName, "codeseek") {
+		t.Fatalf("ExtensionEnabled(deepseek_v4, codeseek) = false, want true")
 	}
 	if cfg.ExtensionEnabled(deepseekv4.PluginName, "image") {
 		t.Fatalf("ExtensionEnabled(deepseek_v4, image) = true, want false")
 	}
-	if cfg.RouteFor("moonbridge").DefaultReasoningLevel != "high" {
-		t.Fatalf("RouteFor(moonbridge).DefaultReasoningLevel = %q", cfg.RouteFor("moonbridge").DefaultReasoningLevel)
+	if cfg.RouteFor("codeseek").DefaultReasoningLevel != "high" {
+		t.Fatalf("RouteFor(codeseek).DefaultReasoningLevel = %q", cfg.RouteFor("codeseek").DefaultReasoningLevel)
 	}
-	if got := len(cfg.RouteFor("moonbridge").SupportedReasoningLevels); got != 2 {
-		t.Fatalf("RouteFor(moonbridge).SupportedReasoningLevels len = %d", got)
+	if got := len(cfg.RouteFor("codeseek").SupportedReasoningLevels); got != 2 {
+		t.Fatalf("RouteFor(codeseek).SupportedReasoningLevels len = %d", got)
 	}
 	if got := cfg.ModelFor("image"); got != "gpt-image-1.5" {
 		t.Fatalf("ModelFor(image) = %q", got)
@@ -239,7 +239,7 @@ providers:
     offers:
       - model: kimi-vision
 routes:
-  moonbridge:
+  codeseek:
     model: deepseek-v4-pro
     provider: deepseek
 extensions:
@@ -254,18 +254,18 @@ extensions:
 	if err != nil {
 		t.Fatalf("LoadFromYAML() error = %v", err)
 	}
-	if !cfg.ExtensionEnabled(visual.PluginName, "moonbridge") {
-		t.Fatal("ExtensionEnabled(visual, moonbridge) = false, want true")
+	if !cfg.ExtensionEnabled(visual.PluginName, "codeseek") {
+		t.Fatal("ExtensionEnabled(visual, codeseek) = false, want true")
 	}
 	if !cfg.ExtensionEnabled(visual.PluginName, "deepseek/deepseek-v4-pro") {
 		t.Fatal("ExtensionEnabled(visual, deepseek/deepseek-v4-pro) = false, want true")
 	}
-	resolved, _ := cfg.ExtensionConfig(visual.PluginName, "moonbridge").(*visual.Config)
+	resolved, _ := cfg.ExtensionConfig(visual.PluginName, "codeseek").(*visual.Config)
 	if resolved == nil {
-		t.Fatal("ExtensionConfig(visual, moonbridge) = nil")
+		t.Fatal("ExtensionConfig(visual, codeseek) = nil")
 	}
 	if resolved.Provider != "kimi" || resolved.Model != "kimi-vision" {
-		t.Fatalf("ExtensionConfig(visual, moonbridge) = %+v", resolved)
+		t.Fatalf("ExtensionConfig(visual, codeseek) = %+v", resolved)
 	}
 	if resolved.MaxRounds != 3 || resolved.MaxTokens != 1024 {
 		t.Fatalf("ExtensionConfig defaults/overrides = %+v", resolved)
@@ -290,7 +290,7 @@ providers:
     offers:
       - model: kimi-vision
 routes:
-  moonbridge:
+  codeseek:
     model: deepseek-v4-pro
     provider: deepseek
 `))
@@ -457,7 +457,7 @@ providers:
     offers:
       - model: deepseek-v4-pro
 routes:
-  moonbridge:
+  codeseek:
     model: deepseek-v4-pro
     provider: deepseek
 extensions:
@@ -486,7 +486,7 @@ providers:
     offers:
       - model: gpt-4o
 routes:
-  moonbridge:
+  codeseek:
     model: deepseek-v4-pro
     provider: deepseek
 extensions:
@@ -527,7 +527,7 @@ providers:
     offers:
       - model: claude-test
 routes:
-  moonbridge:
+  codeseek:
     model: claude-test
     provider: main
 web_search:
@@ -655,7 +655,7 @@ providers:
     base_url: https://provider.example.test
     api_key: upstream-key
 routes:
-  moonbridge:
+  codeseek:
     model: ""
     provider: main
 `))
@@ -726,10 +726,10 @@ proxy:
 
 func TestDefaultModelAliasFallsBackToMoonbridge(t *testing.T) {
 	cfg := config.Config{Routes: map[string]config.RouteEntry{
-		"moonbridge": {Provider: "default", Model: "claude-test"},
+		"codeseek": {Provider: "default", Model: "claude-test"},
 		"other":      {Provider: "default", Model: "claude-other"},
 	}}
-	if got := cfg.DefaultModelAlias(); got != "moonbridge" {
+	if got := cfg.DefaultModelAlias(); got != "codeseek" {
 		t.Fatalf("DefaultModelAlias() = %q", got)
 	}
 }
@@ -737,7 +737,7 @@ func TestDefaultModelAliasFallsBackToMoonbridge(t *testing.T) {
 func TestCodexModelUsesResponseProxyModelInCaptureResponse(t *testing.T) {
 	cfg := config.Config{
 		Mode:         config.ModeCaptureResponse,
-		DefaultModel: "moonbridge",
+		DefaultModel: "codeseek",
 		ResponseProxy: config.ResponseProxyConfig{
 			Model: "gpt-capture",
 		},
@@ -750,12 +750,12 @@ func TestCodexModelUsesResponseProxyModelInCaptureResponse(t *testing.T) {
 func TestCodexModelUsesDefaultModelInTransform(t *testing.T) {
 	cfg := config.Config{
 		Mode:         config.ModeTransform,
-		DefaultModel: "moonbridge",
+		DefaultModel: "codeseek",
 		ResponseProxy: config.ResponseProxyConfig{
 			Model: "gpt-capture",
 		},
 	}
-	if got := cfg.CodexModel(); got != "moonbridge" {
+	if got := cfg.CodexModel(); got != "codeseek" {
 		t.Fatalf("CodexModel() = %q", got)
 	}
 }

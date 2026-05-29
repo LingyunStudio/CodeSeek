@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/extension/codex"
-	"moonbridge/internal/extension/visual"
+	"codeseek/internal/config"
+	"codeseek/internal/extension/codex"
+	"codeseek/internal/extension/visual"
 )
 
 func TestBuildModelInfoFromRouteEnablesApplyPatchFreeform(t *testing.T) {
@@ -78,7 +78,7 @@ func TestBuildModelInfoPreservesReasoningLevels(t *testing.T) {
 func TestGenerateConfigTomlDoesNotSetServiceTier(t *testing.T) {
 	cfg := config.Config{
 		Routes: map[string]config.RouteEntry{
-			"moonbridge": {
+			"codeseek": {
 				Provider:      "openai",
 				Model:         "gpt-5.4",
 				ContextWindow: 200000,
@@ -86,7 +86,7 @@ func TestGenerateConfigTomlDoesNotSetServiceTier(t *testing.T) {
 		},
 	}
 	var output bytes.Buffer
-	err := codex.GenerateConfigToml(&output, "moonbridge", "http://127.0.0.1:38440/v1", "",
+	err := codex.GenerateConfigToml(&output, "codeseek", "http://127.0.0.1:38440/v1", "",
 		config.ProviderFromGlobalConfig(&cfg), config.PluginFromGlobalConfig(&cfg), config.ServerFromGlobalConfig(&cfg))
 	if err != nil {
 		t.Fatalf("GenerateConfigToml() error = %v", err)
@@ -99,8 +99,8 @@ func TestGenerateConfigTomlDoesNotSetServiceTier(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		`model = "moonbridge"`,
-		`model_provider = "moonbridge"`,
+		`model = "codeseek"`,
+		`model_provider = "codeseek"`,
 		`model_context_window = 200000`,
 		`wire_api = "responses"`,
 	} {

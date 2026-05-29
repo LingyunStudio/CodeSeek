@@ -4,15 +4,15 @@ import (
 	"database/sql"
 	"log/slog"
 
-	dbd1 "moonbridge/internal/extension/db/d1"
-	dbsqlite "moonbridge/internal/extension/db/sqlite"
-	deepseekv4 "moonbridge/internal/extension/deepseek_v4"
-	kimiworkaround "moonbridge/internal/extension/kimi_workaround"
-	mbtrics "moonbridge/internal/extension/metrics"
-	codextoolproxy "moonbridge/internal/extension/codex_tool_proxy"
-	"moonbridge/internal/extension/plugin"
-	"moonbridge/internal/extension/visual"
-	"moonbridge/internal/config"
+	dbd1 "codeseek/internal/extension/db/d1"
+	dbsqlite "codeseek/internal/extension/db/sqlite"
+	deepseekv4 "codeseek/internal/extension/deepseek_v4"
+	kimiworkaround "codeseek/internal/extension/kimi_workaround"
+	mbtrics "codeseek/internal/extension/metrics"
+	codextoolproxy "codeseek/internal/extension/codex_tool_proxy"
+	"codeseek/internal/extension/plugin"
+	"codeseek/internal/extension/visual"
+	"codeseek/internal/config"
 )
 
 // ExtensionOptions controls optional initialization of built-in plugins.

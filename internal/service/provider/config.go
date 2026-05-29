@@ -1,8 +1,8 @@
 package provider
 
 import (
-	"moonbridge/internal/config"
-	"moonbridge/internal/service/stats"
+	"codeseek/internal/config"
+	"codeseek/internal/service/stats"
 )
 
 // BuildProviderDefsFromConfig converts config into provider definition map.

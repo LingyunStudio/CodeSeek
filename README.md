@@ -1,106 +1,145 @@
-# Moon Bridge
+# CodeSeek
 
-Moon Bridge 是一个用 Go 编写的协议转换与模型路由代理。对外暴露 **OpenAI Responses API**（`/v1/responses`），对内支持 **Anthropic Messages**、**Google Gemini（GenAI）**、**OpenAI Chat Completions** 等多种上游协议。客户端指定不同模型别名时，自动将请求路由到对应上游 Provider 并在协议间自动转换。
+LLM API 协议转换与模型路由代理。对外暴露 OpenAI Responses API，对内支持 Anthropic / Google Gemini / OpenAI Chat 等多种上游协议，让 Codex CLI、Claude Code 等 AI 编程工具无缝切换底层模型。
 
-> 🍳 **新手先看这里** → [CookBook.md](CookBook.md)：一份按目标找做法的菜谱，5 分钟跑通第一个对话。
-> 官方qq群：1103798316
+> 原项目作者：[ZhiYi-R](https://github.com/ZhiYi-R/moon-bridge) · 许可证：GPL-3.0
 
 ---
 
 ## 快速开始
 
 ```bash
-# 复制配置并编辑
+# 1. 复制配置并填入 API Key
 cp config.example.yml config.yml
-# 修改 config.yml 中的 api_key
 
-# 启动
-go run ./cmd/moonbridge -config config.yml
+# 2. 创建数据目录
+mkdir data
 
-# 另见 CookBook.md 中的详细使用场景
+# 3. 启动
+go run ./cmd/codeseek -config config.yml
 ```
 
 要求 Go 1.25+。
 
+## 桌面 GUI（Windows）
+
+```powershell
+# 构建
+.\build.ps1
+
+# 使用：双击 codeseek-gui.exe，config.yml 放在同级目录即可
+```
+
+特性：
+- 一键启动/停止服务
+- 模型切换（DeepSeek V4 Pro / Flash）
+- 服务商、模型、路由可视化查看
+- API Key 管理（密码框，同步写入配置文件）
+- 实时日志
+- 浅色/深色主题
+- 系统托盘（关闭窗口 → 最小化到托盘，右键退出）
+- Codex 配置备份/恢复
+
 ## 核心能力
 
-- **协议转换**：OpenAI Responses → Anthropic Messages / Google Gemini / OpenAI Chat，适配四种上游协议
-- **模型路由**：通过 `routes` 配置将模型别名映射到不同 Provider 的上游模型名
-- **插件扩展**：`CorePluginHooks` 接口，支持请求预处理、响应后处理、流拦截
-- **请求跟踪**：完整链路记录，每步转换均可追溯
-- **用量统计**：按会话聚合 token 与费用
-- **管理 API**：运行时热重载配置（需启用持久化）
-- **Web Search 注入**：自动/注入模式，支持 Tavily、Firecrawl
-- **Prompt 缓存**：explicit / automatic / hybrid 三种模式
+| 功能 | 说明 |
+|------|------|
+| **协议转换** | OpenAI Responses ↔ Anthropic / Google Gemini / OpenAI Chat |
+| **模型路由** | `routes` 别名映射，支持 `provider/model` 直接引用 |
+| **插件扩展** | `CorePluginHooks` 接口，请求预处理、响应后处理、流拦截 |
+| **Web Search** | auto / enabled / disabled / injected 四种模式，支持 Tavily、Firecrawl |
+| **Prompt 缓存** | explicit / automatic / hybrid 三种策略 |
+| **视觉路由** | 主模型不支持图片时自动切换到视觉模型 |
+| **管理 API** | `/api/v1/` 下提供运行时配置 CRUD（需启用持久化） |
+| **用量统计** | 按会话聚合 token 与费用 |
+| **请求跟踪** | 完整链路记录，按 session/模型/类别 组织 |
 
 ## 三种工作模式
 
 | 模式 | 行为 |
 |------|------|
-| `Transform`（默认） | 接收 OpenAI Responses 请求 → 协议转换 → 转发 → 反向转换后返回 |
-| `CaptureAnthropic` | 接收 Anthropic Messages 请求 → 透明转发到 Anthropic 上游 |
-| `CaptureResponse` | 接收 OpenAI Responses 请求 → 透明转发到 OpenAI 上游 |
+| `Transform`（默认） | 接收 OpenAI Responses → 协议转换 → 转发 → 反向转换 |
+| `CaptureAnthropic` | 接收 Anthropic Messages → 透明转发到上游 |
+| `CaptureResponse` | 接收 OpenAI Responses → 透明转发到上游 |
 
-## 配置说明
+## 配置结构
 
-采用 YAML 格式，核心结构为 `models`、`providers`、`routes` 三段式。完整配置说明见 [CONFIGURATION.md](docs/CONFIGURATION.md)。
+```yaml
+mode: Transform
+server:
+  addr: "127.0.0.1:38440"
 
-## 与 Codex CLI 配合使用
+models:
+  deepseek-v4-pro:     # 模型定义
+    ...
 
-将 Moon Bridge 地址设为 Codex 的 OpenAI API Base URL 即可：
+providers:
+  deepseek:            # 上游服务商
+    base_url: "https://api.deepseek.com/anthropic"
+    protocol: anthropic
+    offers:
+      - model: deepseek-v4-pro
+
+routes:
+  codeseek:          # 模型别名 → provider
+    model: deepseek-v4-pro
+    provider: deepseek
+```
+
+完整说明见 [docs/CONFIGURATION.md](docs/CONFIGURATION.md)。
+
+## 客户端配置
+
+**Codex CLI：**
 
 ```toml
-[openai]
-base_url = "http://127.0.0.1:38440/v1"
-api_key = "any-non-empty-value"
+# ~/.codex/config.toml
+openai_base_url = "http://127.0.0.1:38440/v1"
 ```
-
-然后在 Moon Bridge 配置中定义与 Codex 模型同名的路由。
-
-## 与 Claude Code 配合使用
 
 ```bash
-claude --model your-alias --api-url http://127.0.0.1:38440 --api-key any-value
+codex --model codeseek
 ```
 
-## Docker 部署
+**Claude Code：**
 
 ```bash
-docker build -t moonbridge .
-docker run -p 38440:38440 -v $(pwd)/config.yml:/config/config.yml moonbridge
+claude --model codeseek --api-url http://127.0.0.1:38440 --api-key any-value
 ```
 
-## 命令行选项
-
-| 参数 | 默认值 | 说明 |
-|------|--------|------|
-| `-config` | `${XDG_CONFIG_HOME}/moonbridge/config.yml` | 配置文件路径 |
-| `-addr` | 来自配置文件 | 覆盖监听地址 |
-| `-mode` | 来自配置文件 | 覆盖运行模式（Transform/CaptureAnthropic/CaptureResponse） |
-| `-print-addr` | — | 打印配置的监听地址后退出 |
-| `-print-mode` | — | 打印配置的运行模式后退出 |
-| `-print-default-model` | — | 打印默认模型别名后退出 |
-| `-print-codex-model` | — | 打印 Codex 模型后退出 |
-| `-print-codex-config <model>` | — | 为指定模型生成 Codex config.toml 后退出 |
-| `-dump-config-schema` | — | 生成 config.schema.json 后退出 |
-
-## HTTP API 端点
+## HTTP API
 
 | 端点 | 方法 | 说明 |
 |------|------|------|
-| `/v1/responses` | POST | OpenAI Responses API 主入口 |
-| `/responses` | POST | 同上（无 `/v1` 前缀） |
-| `/v1/models` | GET | 列出可用模型 |
-| `/models` | GET | 同上 |
-| `/api/v1/` | — | 管理 API（需启用持久化） |
+| `/v1/responses` | POST | OpenAI Responses API |
+| `/v1/models` | GET | 模型列表 |
+| `/api/v1/` | — | 管理 API（需持久化） |
 | `/health` | GET | 健康检查 |
 
-详细 API 文档见 [API.md](docs/api.md)。
+## Docker
 
-## 请求跟踪
+```bash
+docker build -t codeseek .
+docker run -p 38440:38440 -v $(pwd)/config.yml:/config/config.yml codeseek
+```
 
-通过配置中的 `trace.enabled` 或特定工作模式启用请求跟踪，将完整请求/响应链路记录到文件。跟踪文件按 `session/模型名/类别/序号.json` 组织，支持 Chat、Response、Anthropic 三种分类。
+## Cloudflare Workers
+
+```bash
+wrangler secret put CODESEEK_CONFIG < config.yml
+npm run build && npm run deploy
+```
+
+## 命令行
+
+| 参数 | 说明 |
+|------|------|
+| `-config` | 配置文件路径 |
+| `-addr` | 覆盖监听地址 |
+| `-mode` | 覆盖运行模式 |
+| `-print-codex-config <model>` | 生成 Codex config.toml |
+| `-dump-config-schema` | 生成 JSON Schema |
 
 ## 许可证
 
-[GPL v3](LICENSE)
+[GPL-3.0](LICENSE)

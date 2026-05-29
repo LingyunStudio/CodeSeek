@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/db"
-	"moonbridge/internal/service/runtime"
-	"moonbridge/internal/service/store"
+	"codeseek/internal/config"
+	"codeseek/internal/db"
+	"codeseek/internal/service/runtime"
+	"codeseek/internal/service/store"
 
 	_ "modernc.org/sqlite"
 )

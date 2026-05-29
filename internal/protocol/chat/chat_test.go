@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"moonbridge/internal/format"
-	"moonbridge/internal/protocol/chat"
+	"codeseek/internal/format"
+	"codeseek/internal/protocol/chat"
 )
 
 // ============================================================================
@@ -434,7 +434,7 @@ func TestClient_UserAgent(t *testing.T) {
 	client := chat.NewClient(chat.ClientConfig{
 		BaseURL:   srv.URL,
 		APIKey:    "test-key",
-		UserAgent: "MoonBridge-Test/1.0",
+		UserAgent: "CodeSeek-Test/1.0",
 		Client:    srv.Client(),
 	})
 
@@ -446,8 +446,8 @@ func TestClient_UserAgent(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if userAgent != "MoonBridge-Test/1.0" {
-		t.Errorf("User-Agent = %q, want MoonBridge-Test/1.0", userAgent)
+	if userAgent != "CodeSeek-Test/1.0" {
+		t.Errorf("User-Agent = %q, want CodeSeek-Test/1.0", userAgent)
 	}
 }
 

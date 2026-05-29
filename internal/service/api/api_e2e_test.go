@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/service/store"
+	"codeseek/internal/config"
+	"codeseek/internal/service/store"
 )
 
 // ---------------------------------------------------------------------------

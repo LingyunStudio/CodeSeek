@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Build and start the Moon Bridge server in background.
-# Saves connection info to .moonbridge.env for client scripts to consume.
+# Build and start the CodeSeek server in background.
+# Saves connection info to .codeseek.env for client scripts to consume.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CONFIG_FILE="${MOONBRIDGE_CONFIG:-"${ROOT_DIR}/config.yml"}"
-SERVER_BIN="${ROOT_DIR}/.cache/moonbridge/moonbridge"
-CACHE_DIR="${ROOT_DIR}/.cache/moonbridge"
-LOG_FILE="${ROOT_DIR}/logs/moonbridge.log"
-ENV_FILE="${ROOT_DIR}/.moonbridge.env"
+CONFIG_FILE="${CODESEEK_CONFIG:-"${ROOT_DIR}/config.yml"}"
+SERVER_BIN="${ROOT_DIR}/.cache/codeseek/codeseek"
+CACHE_DIR="${ROOT_DIR}/.cache/codeseek"
+LOG_FILE="${ROOT_DIR}/logs/codeseek.log"
+ENV_FILE="${ROOT_DIR}/.codeseek.env"
 
 source "${ROOT_DIR}/scripts/lib/common.sh"
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then :; else echo "Do not source this script; run it directly." >&2; return 1; fi
@@ -19,21 +19,21 @@ check_config_file
 mkdir -p "$(dirname "$LOG_FILE")" "$CACHE_DIR"
 setup_build_cache
 
-build_moonbridge "$SERVER_BIN"
+build_codeseek "$SERVER_BIN"
 
 extract_server_metadata
 ensure_port_free
 
 # Write env file for client scripts.
 cat > "$ENV_FILE" <<EOF
-MOONBRIDGE_ADDR="${ADDR}"
-MOONBRIDGE_MODE="${MODE}"
-MOONBRIDGE_DEFAULT_MODEL="$("$SERVER_BIN" --config "$CONFIG_FILE" --print-default-model 2>/dev/null || true)"
-MOONBRIDGE_CODEX_MODEL="$("$SERVER_BIN" --config "$CONFIG_FILE" --print-codex-model 2>/dev/null || true)"
-MOONBRIDGE_CLAUDE_MODEL="$("$SERVER_BIN" --config "$CONFIG_FILE" --print-claude-model 2>/dev/null || true)"
-MOONBRIDGE_CONFIG_FILE="${CONFIG_FILE}"
-MOONBRIDGE_SERVER_BIN="${SERVER_BIN}"
-MOONBRIDGE_LOG_FILE="${LOG_FILE}"
+CODESEEK_ADDR="${ADDR}"
+CODESEEK_MODE="${MODE}"
+CODESEEK_DEFAULT_MODEL="$("$SERVER_BIN" --config "$CONFIG_FILE" --print-default-model 2>/dev/null || true)"
+CODESEEK_CODEX_MODEL="$("$SERVER_BIN" --config "$CONFIG_FILE" --print-codex-model 2>/dev/null || true)"
+CODESEEK_CLAUDE_MODEL="$("$SERVER_BIN" --config "$CONFIG_FILE" --print-claude-model 2>/dev/null || true)"
+CODESEEK_CONFIG_FILE="${CONFIG_FILE}"
+CODESEEK_SERVER_BIN="${SERVER_BIN}"
+CODESEEK_LOG_FILE="${LOG_FILE}"
 EOF
 
 cleanup() {

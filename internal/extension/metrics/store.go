@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"moonbridge/internal/db"
+	"codeseek/internal/db"
 )
 
 // Record represents a single request metric row.

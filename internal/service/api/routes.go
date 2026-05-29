@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"moonbridge/internal/service/store"
+	"codeseek/internal/service/store"
 )
 
 // ---- Routes ----

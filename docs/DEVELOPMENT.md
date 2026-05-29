@@ -9,7 +9,7 @@
 
 ```
 cmd/
-  moonbridge/    # 主入口（二进制）
+  codeseek/    # 主入口（二进制）
   cloudflare/    # Cloudflare Worker 入口
 
 internal/
@@ -55,7 +55,7 @@ internal/
 
 ```bash
 # 构建二进制
-go build -o moonbridge ./cmd/moonbridge
+go build -o codeseek ./cmd/codeseek
 
 # 构建 Cloudflare Worker（WASM）
 go build -o worker.wasm ./cmd/cloudflare
@@ -64,7 +64,7 @@ go build -o worker.wasm ./cmd/cloudflare
 ## 运行
 
 ```bash
-go run ./cmd/moonbridge -config config.yml
+go run ./cmd/codeseek -config config.yml
 ```
 
 支持热重载：修改配置后通过管理 API 或重启应用应用更改。

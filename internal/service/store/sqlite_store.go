@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"moonbridge/internal/config"
-	"moonbridge/internal/db"
+	"codeseek/internal/config"
+	"codeseek/internal/db"
 )
 
 // SQLiteConfigStore implements ConfigStore backed by a SQLite database.

@@ -1,7 +1,7 @@
 package websearch
 
 import (
-	"moonbridge/internal/protocol/anthropic"
+	"codeseek/internal/protocol/anthropic"
 )
 
 // ToolOptions configures web search tool generation.
