@@ -3,12 +3,11 @@ package main
 import (
 	"context"
 	"embed"
+	"encoding/json"
 	"fmt"
 	"io"
-"encoding/json"
 	"io/fs"
 	"os"
-"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -16,7 +15,7 @@ import (
 	"time"
 
 	"codeseek/internal/config"
-"codeseek/internal/extension/codex"
+	"codeseek/internal/extension/codex"
 	"codeseek/internal/logger"
 	"codeseek/internal/service/app"
 
@@ -26,6 +25,9 @@ import (
 
 //go:embed frontend
 var frontendAssets embed.FS
+
+//go:embed config.example.yml
+var configTemplate string
 
 // ── LogRing ────────────────────────────────────────────────────────────────
 
@@ -108,46 +110,6 @@ func (a *App) ServiceShutdown() error {
 
 // ── Config Path ────────────────────────────────────────────────────────────
 
-func resolveDefaultConfigPath() string {
-	// 1. %APPDATA%/CodeSeek/config.yml (writable, preferred)
-	if appdata := os.Getenv("APPDATA"); appdata != "" {
-		c := filepath.Join(appdata, "codeseek", "config.yml")
-		if _, err := os.Stat(c); err == nil {
-			return c
-		}
-	}
-	// 2. Next to the exe (read-only template on first run)
-	if exe, err := os.Executable(); err == nil {
-		c := filepath.Join(filepath.Dir(exe), "config.yml")
-		if _, err := os.Stat(c); err == nil {
-			return c
-		}
-	}
-	// 3. Current directory
-	if _, err := os.Stat("config.yml"); err == nil {
-		abs, _ := filepath.Abs("config.yml")
-		return abs
-	}
-	// 4. %USERPROFILE%/.config/codeseek/config.yml
-	if home := os.Getenv("USERPROFILE"); home != "" {
-		c := filepath.Join(home, ".config", "codeseek", "config.yml")
-		if _, err := os.Stat(c); err == nil {
-			return c
-		}
-	}
-	return ""
-}
-
-// isSystemPath checks if path is under a protected system directory.
-func isSystemPath(path string) bool {
-	lower := strings.ToLower(path)
-	root := strings.ToLower(os.Getenv("SystemDrive"))
-	if root == "" { root = "c:" }
-	return strings.HasPrefix(lower, root+"\\program files") ||
-		strings.HasPrefix(lower, root+"\\program files (x86)") ||
-		strings.HasPrefix(lower, root+"\\windows")
-}
-
 func (a *App) ensureWritableConfig() {
 	if a.configPath == "" || !isSystemPath(a.configPath) {
 		return
@@ -174,15 +136,22 @@ func (a *App) LoadConfig() (map[string]any, error) {
 	defer a.mu.Unlock()
 
 	if a.configPath == "" {
+		// Try existing config locations first.
 		a.configPath = resolveDefaultConfigPath()
 		if a.configPath == "" {
-			path, _ := config.XDGDefaultConfigPath()
-			if path != "" {
-				a.configPath = path
+			// Neither existing file nor XDG fallback — compute default and create.
+			if p, err := defaultConfigPath(); err == nil {
+				if _, e := os.Stat(p); os.IsNotExist(e) {
+					if err := os.MkdirAll(filepath.Dir(p), 0755); err == nil {
+						os.WriteFile(p, []byte(configTemplate), 0644)
+					}
+				}
+				// Use default path regardless (it may have just been created).
+				a.configPath = p
 			}
 		}
 		if a.configPath == "" {
-			return nil, fmt.Errorf("未找到配置文件，请将 config.yml 放在程序同目录或 %%APPDATA%%/codeseek/")
+			return nil, fmt.Errorf(configPathNotFoundMessage())
 		}
 	}
 
@@ -218,16 +187,18 @@ func (a *App) StartServer() error {
 		return fmt.Errorf("请先加载配置")
 	}
 	cfgCopy := *a.cfg
-	// Ensure data directory exists for SQLite persistence.
+	// Ensure SQLite path is absolute and writable from any working directory.
+	home, _ := os.UserHomeDir()
 	if cfgCopy.Extensions != nil {
-		if dbCfg, ok := cfgCopy.Extensions["db_sqlite"]; ok {
-			if dbCfg.RawConfig != nil {
-				if path, ok := dbCfg.RawConfig["path"].(string); ok && path != "" {
-					dir := filepath.Dir(path)
-					if strings.HasPrefix(dir, ".") {
-						dir = filepath.Join(filepath.Dir(a.configPath), dir)
-					}
-					os.MkdirAll(dir, 0755)
+		if _, ok := cfgCopy.Extensions["db_sqlite"]; ok && cfgCopy.Extensions["db_sqlite"].RawConfig != nil {
+			raw := cfgCopy.Extensions["db_sqlite"].RawConfig
+			if path, ok := raw["path"].(string); ok {
+				if filepath.IsAbs(path) {
+					os.MkdirAll(filepath.Dir(path), 0755)
+				} else {
+					dataDir := filepath.Join(home, ".codeseek", "data")
+					os.MkdirAll(dataDir, 0755)
+					raw["path"] = filepath.Join(dataDir, filepath.Base(path))
 				}
 			}
 		}
@@ -489,7 +460,12 @@ func (a *App) EnableCodexProxy() error {
 	}
 	content := string(data)
 	baseURL := "http://127.0.0.1:" + a.GetPort() + "/v1"
+	modelName := a.GetActiveModel()
+	if modelName == "" {
+		modelName = "codeseek"
+	}
 	line := "openai_base_url = \"" + baseURL + "\""
+	modelLine := "model = \"" + modelName + "\""
 	catalogLine := "model_catalog_json = \"" + strings.ReplaceAll(filepath.Join(a.codexHome, "models_catalog.json"), "\\", "\\\\") + "\""
 
 	if strings.Contains(content, "openai_base_url") {
@@ -500,14 +476,31 @@ func (a *App) EnableCodexProxy() error {
 				break
 			}
 		}
+		// Also replace or inject model line.
+		hasModel := false
+		for i, l := range lines {
+			if strings.HasPrefix(strings.TrimSpace(l), "model") && strings.Contains(l, "=") {
+				lines[i] = modelLine
+				hasModel = true
+				break
+			}
+		}
+		if !hasModel {
+			for i, l := range lines {
+				if strings.HasPrefix(strings.TrimSpace(l), "openai_base_url") {
+					lines = append(lines[:i+1], append([]string{modelLine}, lines[i+1:]...)...)
+					break
+				}
+			}
+		}
 		content = strings.Join(lines, "\n")
 	} else {
 		if idx := strings.Index(content, "[openai]"); idx >= 0 {
 			end := strings.Index(content[idx:], "\n[")
 			if end < 0 { end = len(content[idx:]) }
-			content = content[:idx+end] + "\n" + line + "\n" + catalogLine + content[idx+end:]
+			content = content[:idx+end] + "\n" + line + "\n" + modelLine + "\n" + catalogLine + content[idx+end:]
 		} else {
-			content = line + "\n" + catalogLine + "\n" + content
+			content = line + "\n" + modelLine + "\n" + catalogLine + "\n" + content
 		}
 	}
 
@@ -566,14 +559,9 @@ func (a *App) DisableCodexProxy() error {
 	return a.RestoreCodexConfig()
 }
 
-// IsCodexRunning checks if any codex.exe process is running.
+// IsCodexRunning checks if any codex process is running.
 func (a *App) IsCodexRunning() bool {
-	cmd := exec.Command("tasklist", "/FI", "IMAGENAME eq codex.exe", "/NH")
-	out, err := cmd.Output()
-	if err != nil {
-		return false
-	}
-	return strings.Contains(strings.ToLower(string(out)), "codex.exe")
+	return checkCodexProcess()
 }
 
 func (a *App) ensureCodexBackupAndEnable() {

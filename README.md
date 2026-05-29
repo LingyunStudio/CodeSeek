@@ -1,68 +1,51 @@
 # CodeSeek
 
-让 Codex CLI 使用 DeepSeek 模型。基于 Moon Bridge 的协议转换代理，带原生 Windows 桌面 GUI。
+让 [Codex CLI](https://github.com/anthropics/codex) 使用 DeepSeek 模型的协议转换代理。
 
-> 原项目：[ZhiYi-R/moon-bridge](https://github.com/ZhiYi-R/moon-bridge) · 许可证：GPL-3.0
-
----
-
-## 快速开始
-
-### Windows 用户（推荐）
-
-1. 下载 `CodeSeek-Setup-1.0.0.exe`，双击安装
-2. 启动 CodeSeek → 填入 DeepSeek API Key → 保存
-3. 点 "启动服务" → 自动配置 Codex
-4. 打开 Codex CLI，模型列表里就能看到 DeepSeek 了
-
-### 开发者 / CLI
-
-```bash
-cp config.example.yml config.yml
-# 编辑 config.yml，填入 API Key
-mkdir data
-go run ./cmd/codeseek -config config.yml
-```
-
-要求 Go 1.25+。
-
-## 桌面 GUI 特性
-
-- 一键启动 / 停止服务，自动备份和恢复 Codex 配置
-- 模型切换（DeepSeek V4 Pro / Flash）
-- Provider、Model、Route 可视化查看
-- API Key 管理（密码框，自动同步到配置文件）
-- 实时运行日志
-- 浅色 / 深色主题切换
-- 系统托盘：关闭窗口最小化到托盘，右键退出
-- Codex 配置异常恢复（崩溃场景）
-
-### 构建 GUI
-
-```powershell
-.\build.ps1          # 构建 codeseek-gui.exe
-.\package.ps1        # 打包安装程序（需 Inno Setup）
-```
-
-## 工作原理
+**工作原理：** CodeSeek 在本地启动一个 HTTP 服务（`127.0.0.1:38440`），将 Codex 发出的 OpenAI Responses API 请求转换为 Anthropic Messages API 格式，转发到 DeepSeek，返回响应时再转换回 OpenAI 格式。带桌面 GUI 管理界面。
 
 ```
 Codex CLI (OpenAI Responses API)
     │
     ▼
-CodeSeek (127.0.0.1:38440)   ← 桌面 GUI 管理
+CodeSeek (127.0.0.1:38440)
     │ 协议转换 + 模型路由
     ▼
 DeepSeek API (Anthropic Messages 兼容)
 ```
 
-GUI 启动服务时自动：
-1. 备份 Codex 原始配置 → `~/.codex/config.toml.codeseek.bak`
-2. 注入 `openai_base_url` + `model_catalog_json` 到 Codex 配置
-3. 写入 `models_catalog.json`（含 DeepSeek V4 Pro / Flash）
-4. 停止服务时自动恢复原始配置
+---
 
-## 配置示例
+## 安装
+
+### macOS
+
+1. 下载 `CodeSeek.dmg`，双击打开
+2. 将 `CodeSeek.app` 拖入 `Applications` 文件夹
+3. 首次启动时会自动创建配置文件（路径见下方）
+4. 填入 DeepSeek API Key → 保存 → 点击 "启动服务"
+
+### Windows
+
+1. 下载 `CodeSeek-Setup-1.0.0.exe`，双击安装
+2. 启动 CodeSeek → 填入 DeepSeek API Key → 保存
+3. 点击 "启动服务" → 自动配置 Codex
+
+---
+
+## 配置文件
+
+程序首次启动时自动在以下位置创建模板：
+
+| 平台 | 路径 |
+|------|------|
+| macOS | `~/Library/Application Support/codeseek/config.yml` |
+| Windows | `%APPDATA%/codeseek/config.yml` |
+| Linux | `~/.config/codeseek/config.yml` |
+
+数据库文件：`~/.codeseek/data/codeseek.db`
+
+### 配置示例
 
 ```yaml
 mode: Transform
@@ -91,16 +74,85 @@ routes:
     provider: deepseek
 ```
 
-完整说明见 [docs/CONFIGURATION.md](docs/CONFIGURATION.md)。
+完整配置说明见 [docs/CONFIGURATION.md](docs/CONFIGURATION.md)。
 
-## CLI 参数
+---
+
+## 开发
+
+### 环境要求
+
+- Go 1.25+
+- Node.js + pnpm（仅 GUI 构建需要）
+- macOS: Xcode Command Line Tools
+- Windows: MinGW-w64（编译图标资源需要）
+
+### 安装工具链
+
+```bash
+# Go
+brew install go           # macOS
+# 或从 https://go.dev/dl/ 下载安装包
+
+# Wails v3 CLI
+go install github.com/wailsapp/wails/v3/cmd/wails3@latest
+
+# pnpm
+npm install -g pnpm
+```
+
+### 构建
+
+```bash
+# ── 所有平台 ──
+make cli              # 仅构建 CLI 二进制
+
+# ── macOS ──
+make gui              # 仅构建 GUI 二进制
+make dmg              # 构建 GUI + DMG 安装包
+./mac.sh all          # CLI + GUI + DMG 一键构建
+./mac.sh clean        # 清理构建产物
+
+# ── Windows ──
+powershell -File build.ps1     # 构建 GUI
+powershell -File package.ps1   # 打包安装程序（需 Inno Setup）
+```
+
+### 运行测试
+
+```bash
+make test             # 运行所有测试
+make cover            # 查看覆盖率
+```
+
+### CLI 模式
+
+```bash
+./codeseek -config config.example.yml
+```
+
+### CLI 参数
 
 | 参数 | 说明 |
 |------|------|
-| `-config` | 配置文件路径 |
-| `-addr` | 覆盖监听地址 |
-| `-mode` | 覆盖运行模式 |
-| `-print-codex-config <model>` | 生成 Codex config.toml |
+| `-config <path>` | 配置文件路径 |
+| `-addr <addr>` | 覆盖监听地址 |
+| `-mode <mode>` | 覆盖运行模式（Transform / CaptureAnthropic / CaptureResponse） |
+| `-print-codex-config <model>` | 生成 Codex config.toml 并输出到 stdout |
+| `-codex-home <dir>` | Codex 配置目录（默认 `~/.codex`） |
+| `-dump-config-schema` | 生成 JSON Schema |
+
+---
+
+## 功能
+
+- 协议转换：OpenAI Responses API ↔ Anthropic Messages API
+- 模型路由：支持多 provider、多模型切换
+- DeepSeek V4 适配：reasoning_content 处理、thinking block 注入
+- 桌面 GUI：启动/停止服务、API Key 管理、日志查看、深浅色主题
+- Codex 自动配置：自动注入 base_url 和 model catalog，停止时恢复
+
+---
 
 ## Docker
 
@@ -108,6 +160,8 @@ routes:
 docker build -t codeseek .
 docker run -p 38440:38440 -v $(pwd)/config.yml:/config/config.yml codeseek
 ```
+
+---
 
 ## 许可证
 
