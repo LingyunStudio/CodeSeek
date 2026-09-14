@@ -1,5 +1,7 @@
 # CodeSeek
 
+<font color=red>本项目是在CC Switch不支持codex时推出的，现在CC Switch早已很好地支持codex了，故不再维护，推荐使用[CC Switch](https://github.com/farion1231/cc-switch)。</font>
+
 让 [Codex CLI](https://github.com/anthropics/codex) 使用 DeepSeek 模型的协议转换代理。
 
 **工作原理：** CodeSeek 在本地启动一个 HTTP 服务（`127.0.0.1:38440`），将 Codex 发出的 OpenAI Responses API 请求转换为 Anthropic Messages API 格式，转发到 DeepSeek，返回响应时再转换回 OpenAI 格式。带桌面 GUI 管理界面。
