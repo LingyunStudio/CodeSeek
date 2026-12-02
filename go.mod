@@ -4,7 +4,7 @@ go 1.25.0
 
 require (
 	github.com/invopop/jsonschema v0.14.0
-	github.com/syumai/workers v0.32.0
+	github.com/syumai/workers v0.33.0
 	github.com/wailsapp/wails/v3 v3.0.0-alpha.96
 	gopkg.in/yaml.v3 v3.0.1
 	modernc.org/sqlite v1.50.0
